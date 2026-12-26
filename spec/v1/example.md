@@ -1,356 +1,131 @@
 # End-to-End Example
 
-This walkthrough uses **cmn-spec** (the CMN Protocol Specification itself) as a real-world example, tracing the full lifecycle from publishing through discovery to consumption.
+This walkthrough follows two spores from publishing to use: a freely copyable excerpt and the full recording it leads to.
 
-> Note: This walkthrough is non-normative. Command snippets use the Hypha CLI and a Synapse service only as concrete examples; CMN itself does not require either.
+> Non-normative. The commands use the Hypha CLI and a Synapse node as examples; CMN requires neither. The hashes and signatures show the format and do not verify.
 
-## 1. Publisher (cmn.dev)
+## 1. Publisher (author.example)
 
-### 1.1 Establish Mycelium Root
-
-```bash
-hypha mycelium root cmn.dev
-```
-
-This creates the site structure under `~/.cmn/mycelium/cmn.dev/`:
-
-```
-~/.cmn/mycelium/cmn.dev/
-├── keys/private.pem          # Ed25519 private key (mode 0600)
-├── keys/public.pem           # Ed25519 public key
-└── public/
-    └── .well-known/cmn.json  # Domain entry point
-```
-
-### 1.2 Prepare the Spore
-
-In the `cmn-spec` source directory, create `spore.core.json`:
+### 1.1 Create the Domain Entry
 
 ```bash
-hypha hatch --id cmn-spec \
-  --name "CMN Protocol Specification" \
-  --domain cmn.dev \
-  --synopsis "Code Mycelial Network - A sovereign-first protocol for code distribution" \
-  --license CC0-1.0 \
-  --intent "initial release of protocol spec"
+hypha mycelium root author.example
 ```
 
-This produces `spore.core.json`:
+This creates a key pair and a signed `cmn.json` with the standard endpoints under `https://author.example`. See [01-substrate §1.2.1](./01-substrate.md#121-domain-entry-point-cmnjson).
+
+### 1.2 Describe the Content
+
+The directory of the full recording:
+
+```
+full-recording/
+├── spore.core.json
+├── notes.md
+└── recording.mp4
+```
 
 ```json
 {
   "$schema": "https://cmn.dev/schemas/v1/spore-core.json",
-  "id": "cmn-spec",
-  "name": "CMN Protocol Specification",
-  "domain": "cmn.dev",
-  "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution",
-  "intent": ["initial release of protocol spec"],
-  "license": "CC0-1.0",
-  "mutations": [],
-  "bonds": [],
-  "tree": {
-    "algorithm": "blob_tree_blake3_nfc",
-    "exclude_names": [".git", ".cmn"],
-    "follow_rules": [".gitignore"]
-  }
+  "cmn": "v1/spore-core",
+  "id": "forest-recording",
+  "name": "Forest Recording",
+  "synopsis": "One hour in a forest after rain",
+  "license": "LicenseRef-AuthorTerms",
+  "tree": { "entry": "recording.mp4", "media_type": "video/mp4" }
 }
 ```
 
-The publisher key may be written into `spore.core.json` ahead of time, but it may also be omitted there and filled from the release domain identity during publishing.
-
-### 1.3 Release
+### 1.3 Publish It for Members
 
 ```bash
-hypha release --domain cmn.dev
+hypha release --domain author.example --access restricted --no-replicable --deliver tree
 ```
 
-In this example, the publishing tool:
-1. Reads `spore.core.json`
-2. Computes Merkle Tree root hash and `size_bytes` from tree content (BLAKE3)
-3. Signs `core` with Ed25519 → `core_signature`
-4. Constructs the hash input: `{"tree_hash":"<merkle_root>","core":<core>,"core_signature":"<sig>"}`
-5. Computes final hash → `b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2`
-6. Builds `capsule` with URI, core, core_signature, dist
-7. Signs `capsule` → `capsule_signature`
-8. Writes `spore.json` to site's `public/cmn/spore/` directory
-9. Updates `mycelium.json` with new spore entry
-10. Updates `cmn.json` capsule entry with new mycelium hash
-
-**Resulting `cmn.json`:**
+The publishing tool selects the files, computes the tree hash and size, completes and signs the core, computes the hash, and signs the capsule with the hosting terms:
 
 ```json
 {
-  "$schema": "https://cmn.dev/schemas/v1/cmn.json",
-  "capsules": [
+  "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+  "core": { "cmn": "v1/spore", "name": "Forest Recording", "...": "..." },
+  "core_signature": "ed25519....",
+  "access": "restricted",
+  "replicable": false,
+  "dist": [ { "type": "tree" } ]
+}
+```
+
+The manifest is public. The files answer `401`, `402`, or `403` without authorization.
+
+### 1.4 Publish the Excerpt for Everyone
+
+The excerpt is a spore of its own, with a bond to the full work in its `spore.core.json`:
+
+```json
+{
+  "bonds": [
     {
-      "uri": "cmn://cmn.dev",
-      "serial": 1,
-      "key": "ed25519.5XmkQ9vZP8nL3xJdFtR7wNcA6sY2bKgU1eH9pXb4",
-      "history": [],
-      "endpoints": [
-        {"type": "mycelium", "url": "https://cmn.dev/cmn/mycelium/{hash}.json", "hash": "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"},
-        {"type": "spore",    "url": "https://cmn.dev/cmn/spore/{hash}.json"},
-        {"type": "archive",  "url": "https://cmn.dev/cmn/archive/{hash}.tar.zst", "format": "tar+zstd"},
-        {"type": "taste",    "url": "https://cmn.dev/cmn/taste/{hash}.json"}
-      ]
+      "relation": "author.example/excerpt_of",
+      "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "reason": "The complete recording"
     }
-  ],
-  "capsule_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+  ]
 }
 ```
 
-**Resulting `mycelium.json`:**
+It is published with `--access public --replicable`. Anyone may copy it. Whoever does cannot remove the author's name or the bond, because both are inside the author's signature.
 
-```json
-{
-  "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
-  "capsule": {
-    "uri": "cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-    "core": {
-      "domain": "cmn.dev",
-      "key": "ed25519.5XmkQ9vZP8nL3xJdFtR7wNcA6sY2bKgU1eH9pXb4",
-      "name": "cmn.dev",
-      "synopsis": "",
-      "updated_at_epoch_ms": 1769777183174,
-      "spores": [
-        {
-          "id": "cmn-spec",
-          "hash": "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-          "name": "CMN Protocol Specification",
-          "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution"
-        }
-      ]
-    },
-    "core_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-  },
-  "capsule_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-}
-```
+### 1.5 The Directory
 
-**Resulting `spore.json`:**
+Publishing writes a new mycelium that lists both spores, and a `cmn.json` with a higher `serial` that names it.
 
-```json
-{
-  "$schema": "https://cmn.dev/schemas/v1/spore.json",
-  "capsule": {
-    "uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-    "core": {
-      "name": "CMN Protocol Specification",
-      "domain": "cmn.dev",
-      "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution",
-      "intent": ["initial release of protocol spec"],
-      "license": "CC0-1.0",
-      "mutations": [],
-      "bonds": [],
-      "tree": {
-        "algorithm": "blob_tree_blake3_nfc",
-        "exclude_names": [".git", ".cmn"],
-        "follow_rules": [".gitignore"]
-      }
-    },
-    "core_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-    "dist": [
-      { "type": "archive" }
-    ]
-  },
-  "capsule_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-}
-```
+## 2. Optional Indexer
 
-### 1.4 Pulse (Optional)
+A Synapse node receives the signed documents by pulse or finds them by crawling. It verifies each one, recomputes its hash, and indexes the metadata and the bonds. It can do all of this for the restricted recording too, without its files.
 
-Notify a Synapse service for immediate indexing:
+## 3. Visitor
+
+### 3.1 Discover and Inspect
 
 ```bash
-hypha mycelium pulse --synapse https://synapse.cmn.dev \
-  --file ~/.cmn/mycelium/cmn.dev/public/cmn/spore/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2.json
+hypha search "forest recording"
+hypha sense cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL
 ```
 
-## 2. Optional Indexer (Example)
+`sense` verifies the manifest and shows the author, size, terms, and bonds, without downloading content.
 
-When the receiving service gets the pulse (or discovers cmn.dev via crawl):
+### 3.2 Obtain the Content
 
-```
-1. Receive POST /synapse/pulse with signed spore manifest
-2. Parse $schema → determine type (spore)
-3. Extract domain from capsule.core.domain → "cmn.dev"
-4. Fetch cmn.json from cmn.dev → verify capsule_signature and domain-state serial pin
-5. Get current key from capsules[0].key
-6. Verify core_signature against public key ✓
-7. Verify capsule_signature against public key ✓
-8. Store spore manifest in database
-9. Update lineage graph (no bonds → root node)
-10. Return: {"kind": "result", "result": {"action": "indexed"}}
-```
-
-The spore is now discoverable via that service's query endpoints:
+After subscribing on the author's site, the visitor configures the token they were given, for example from an environment variable:
 
 ```bash
-# By hash
-GET /synapse/spore/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2
-
-# By domain
-GET /synapse/cmn/cmn.dev
-
-# By search
-GET /synapse/search?q=protocol+specification
+hypha config set auth.author.example.token_secret_env AUTHOR_TOKEN
+hypha fetch cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL
 ```
 
-## 3. Visitor (bob.dev)
+The client fetches the tree listing, rebuilds the root hash and compares it with the signed one, then fetches the files and checks each. A file it already has is not fetched again.
 
-### 3.1 Discover
-
-Bob searches for protocol specifications via that indexer:
+### 3.3 Evaluate
 
 ```bash
-hypha search "protocol specification" --synapse https://synapse.cmn.dev
+hypha taste cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL --verdict sweet --domain visitor.example
 ```
 
-```json
-{
-  "kind": "result",
-  "result": {
-    "query": {
-      "text": "protocol specification"
-    },
-    "spores": [
-      {
-        "uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-        "domain": "cmn.dev",
-        "name": "CMN Protocol Specification",
-        "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution",
-        "relevance": 0.95
-      }
-    ]
-  }
-}
-```
+A private verdict needs no domain. With a domain, the verdict is signed and can be shared.
 
-### 3.2 Inspect
+## 4. Later: the Recording Becomes Free
+
+The author signs the capsule again with `access: "public"` and `replicable: true`. The core is unchanged, so the URI, the excerpt's bond, and every taste report still point to it.
+
+## 5. Becoming a Publisher (visitor.example)
+
+For content that is meant to be changed, such as a skill or a program:
 
 ```bash
-hypha sense cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2
+hypha spawn cmn://author.example/b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk
+# change it
+hypha release --domain visitor.example --access public --replicable
 ```
 
-The `sense` command resolves the URI without downloading:
-
-```
-1. Parse URI → domain: cmn.dev, hash: b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2
-2. Fetch https://cmn.dev/.well-known/cmn.json → verify signature + serial pin, read public key + endpoints from capsules[0]
-3. Fetch spore manifest via spore endpoint template
-4. Verify core_signature ✓
-5. Verify capsule_signature ✓
-6. Display metadata
-```
-
-### 3.3 Taste
-
-Before spawning, the visitor evaluates the spore:
-
-```bash
-hypha taste cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2
-```
-
-The `taste` command fetches the spore (and its parent, if `spawned_from` exists) to cache and outputs paths for the visitor to review. The visitor reads the code, then records a verdict — see [04-taste](04-taste.md) for the full verdict scale and processing rules:
-
-```bash
-hypha taste cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2 --verdict safe
-```
-
-### 3.4 Spawn
-
-```bash
-hypha spawn cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2
-cd cmn-spec
-```
-
-The `spawn` command (checks taste verdict first — blocked if untasted or `toxic`; `rotten` warns and continues):
-1. Verifies the spore has been tasted (any verdict except `toxic` and untasted)
-2. Clones from git dist endpoint to local cache bare repo
-3. Clones from cache to `./cmn-spec`
-4. Saves source manifest to `.cmn/spawned-from/spore.json`
-
-Bob now has a working copy. `spore.core.json` is unchanged from upstream — the spawn origin is tracked in `.cmn/spawned-from/spore.json`:
-
-```
-cmn-spec/
-├── spec/
-├── spore.core.json    ← Upstream content (unchanged)
-└── .cmn/
-    └── spawned-from/
-        └── spore.json ← Source manifest (local metadata)
-```
-
-## 4. Becoming a Publisher (bob.dev)
-
-Bob modifies the code and releases it under his own domain — transitioning from visitor to publisher:
-
-```bash
-# Update metadata for bob's domain
-hypha hatch --domain bob.dev \
-  --name "CMN Spec - Bob's Fork" \
-  --intent "add examples for edge cases" \
-  --mutations "Added §3 edge case examples"
-
-# Release under bob.dev
-hypha release --domain bob.dev
-```
-
-Bob's `spore.json` now has a different hash (because core changed) and traces back to the original:
-
-```json
-{
-  "$schema": "https://cmn.dev/schemas/v1/spore.json",
-  "capsule": {
-    "uri": "cmn://bob.dev/b3.8cQnH4xPmZ2vLkJdRt7wNbA9sF3eYgU1hK6pXq5",
-    "core": {
-      "name": "CMN Spec - Bob's Fork",
-      "domain": "bob.dev",
-      "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution",
-      "intent": ["add examples for edge cases"],
-      "license": "CC0-1.0",
-      "mutations": ["Added §3 edge case examples"],
-      "size_bytes": 98304,
-      "bonds": [
-        {
-          "relation": "spawned_from",
-          "uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-        }
-      ],
-      "tree": {
-        "algorithm": "blob_tree_blake3_nfc",
-        "exclude_names": [".git", ".cmn"],
-        "follow_rules": [".gitignore"]
-      }
-    },
-    "core_signature": "ed25519.<bob_sig>",
-    "dist": [
-      { "type": "archive" }
-    ]
-  },
-  "capsule_signature": "ed25519.<bob_capsule_sig>"
-}
-```
-
-Both signatures verify against `bob.dev`'s public key. The `spawned_from` bond creates a traceable link back to the original `cmn.dev` release.
-
-## Summary
-
-```
-Publisher (cmn.dev)          Indexer                    bob.dev
-─────────────────           ───────                  ───────
-mycelium root
-hatch
-release ─── pulse ──────→ verify + index
-                                                       ── Visitor (read-only) ──
-                                            search ←── "protocol spec"
-                                            sense  ←── inspect metadata (from cmn.dev)
-                                            taste  ←── evaluate safety
-                                            spawn  ←── create working copy
-                                                       ── Publisher ──
-                                                       modify code
-                                                       hatch
-                          verify + index ←── pulse ─── release
-```
-
-Each domain is sovereign. Each fork is first-class. Lineage is traceable. No central authority required.
+The new spore has its own hash and author, and a `spawned_from` bond to the original.

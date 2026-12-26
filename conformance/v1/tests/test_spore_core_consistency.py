@@ -1,7 +1,7 @@
-"""spore-core.json must match spore.json's $defs/spore_core.
+"""spore-core.json (the draft) must agree with the core of spore.json.
 
 This file lives in cmn-spec only: it reads the authoritative schemas next to
-the conformance suite, and the suite's copy in cmn-substrate excludes it.
+the conformance suite, and the suite's copy in other repositories excludes it.
 """
 
 import json
@@ -10,6 +10,8 @@ import unittest
 
 
 SCHEMAS = Path(__file__).resolve().parents[3] / "schemas" / "v1"
+# Written by publishing, so the draft forbids or defines them differently.
+PUBLISHED_DIFFERENTLY = {"cmn", "key", "size_bytes", "updated_at_epoch_ms", "bonds", "tree"}
 
 
 def load(name):
@@ -19,28 +21,35 @@ def load(name):
 class SporeCoreConsistencyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.spore = load("spore.json")
-        cls.core = load("spore-core.json")
-        cls.core_def = cls.spore["$defs"]["spore_core"]
+        cls.defs = load("spore.json")["$defs"]
+        cls.core = cls.defs["spore_core"]
+        cls.draft = load("spore-core.json")
 
-    def test_required_fields_match(self):
-        # $schema is required in spore-core.json (a standalone document) but not
-        # in spore.json's $defs/spore_core (embedded inside capsule).
-        core_required = sorted(r for r in self.core.get("required", []) if r != "$schema")
-        self.assertEqual(sorted(self.core_def.get("required", [])), core_required)
+    def test_fields_match(self):
+        self.assertEqual(set(self.draft["properties"]) - {"$schema"}, set(self.core["properties"]))
+        for name, definition in self.core["properties"].items():
+            if name not in PUBLISHED_DIFFERENTLY:
+                with self.subTest(field=name):
+                    self.assertEqual(self.draft["properties"][name], definition)
 
-    def test_properties_match(self):
-        # spore-core.json has an extra $schema const.
-        core_props = {k: v for k, v in self.core.get("properties", {}).items() if k != "$schema"}
-        self.assertEqual(self.core_def.get("properties", {}), core_props)
+    def test_draft_requires_nothing_the_core_leaves_optional(self):
+        self.assertLessEqual(set(self.draft["required"]) - {"$schema"}, set(self.core["required"]))
 
-    def test_shared_defs_are_identical(self):
-        # bond is intentionally different: spore-core.json forbids historical
-        # relations (spawned_from, absorbed_from) while spore.json allows them
-        # in published manifests.
-        for name in ("tree", "cmn_uri"):
-            with self.subTest(definition=name):
-                self.assertEqual(self.spore["$defs"].get(name), self.core.get("$defs", {}).get(name))
+    def test_draft_cannot_state_computed_values(self):
+        for name in ("size_bytes", "updated_at_epoch_ms"):
+            self.assertIs(self.draft["properties"][name], False)
+        self.assertIs(self.draft["$defs"]["draft_tree"]["properties"]["hash"], False)
+
+    def test_bond_and_tree_differ_only_where_publishing_writes(self):
+        bond = dict(self.defs["bond"]["properties"])
+        draft_bond = dict(self.draft["$defs"]["draft_bond"]["properties"])
+        self.assertEqual(draft_bond.pop("relation")["not"], {"const": "spawned_from"})
+        bond.pop("relation")
+        self.assertEqual(draft_bond, bond)
+        tree = dict(self.defs["tree"]["properties"])
+        draft_tree = dict(self.draft["$defs"]["draft_tree"]["properties"])
+        tree.pop("hash"), draft_tree.pop("hash")
+        self.assertEqual(draft_tree, tree)
 
 
 if __name__ == "__main__":

@@ -1,176 +1,68 @@
 # 06. URI - Addressing Scheme
 
-The CMN URI is the **primary identifier** for all entities in the Code Mycelial Network.
+The CMN URI addresses every object in the Content Mycelial Network.
 
 ## 1. URI Forms
 
-CMN has four URI forms:
-
 ```
-cmn://{domain}                 # Domain root
-cmn://{domain}/mycelium/{hash} # Content-addressed mycelium (site descriptor)
-cmn://{domain}/{hash}          # Content-addressed spore (code unit)
-cmn://{domain}/taste/{hash}    # Content-addressed taste report (safety evaluation)
+cmn://{domain}                 # Domain
+cmn://{domain}/mycelium/{hash} # Mycelium (domain directory)
+cmn://{domain}/{hash}          # Spore (content)
+cmn://{domain}/taste/{hash}    # Taste report (evaluation)
 ```
 
-### 1.1 Domain URI
+**The hash says what the object is. The domain says where to get it.** The domain in a mycelium, spore, or taste URI is the host. The author is `core.domain` in the signed core.
 
-The domain's root identity.
+If the two differ, the object is a replicate. This is determined from the verified manifest, not from the URI: replicates have no special form.
 
-```
-cmn://cmn.dev
-```
+The hash of all three object kinds is computed the same way, from `core` and `core_signature` ([01-substrate §2.2](./01-substrate.md#22-uniform-uri-hash)).
 
-**Properties:**
-- Identifies the domain as a CMN node
-- Resolves to `cmn.json` at `https://{domain}/.well-known/cmn.json`
-
-### 1.2 Mycelium URI
-
-Content-addressed identifier for a domain's site descriptor.
-
-```
-cmn://{domain}/mycelium/{hash}
-```
-
-**Examples:**
-```
-cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2
-```
-
-**Properties:**
-- Hash ensures mycelium integrity
-- Each update produces a new hash
-- Hash is `blake3(jcs({"core": <core>, "core_signature": "<signature>"}))`
-- Hash stored in `cmn.json` as the `hash` field on the `type: "mycelium"` endpoint
-
-### 1.3 Spore URI
-
-Content-addressed identifier for code units.
-
-```
-cmn://{domain}/{hash}
-```
-
-**Examples:**
-```
-cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2
-```
-
-**Properties:**
-- Hash ensures content integrity
-- Different content = different hash
-- Hash is `blake3(jcs({"tree_hash": "<tree_hash>", "core": <core>, "core_signature": "<signature>"}))`
-- Same content across mirrors = same hash
-
-### 1.4 Taste URI
-
-Content-addressed identifier for safety evaluation reports.
-
-```
-cmn://{domain}/taste/{hash}
-```
-
-**Examples:**
-```
-cmn://alice.dev/taste/b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o
-```
-
-**Properties:**
-- Domain identifies the taster (evaluator), not the spore being evaluated
-- Hash is `blake3(jcs({"core": <core>, "core_signature": "<signature>"}))`
-
-### 1.5 Replicate Identification
-
-Replicates use the same URI forms as ordinary spores/mycelia/tastes. A replicate is identified during verification, not by a special URI prefix:
-
-- Parse URI domain as the **host domain**
-- Read manifest `capsule.core.domain` as the **author domain**
-- If `capsule.core.domain != URI domain`, the object is a replicate/mirror
-
-This keeps URI parsing simple and keeps lineage/authorship in signed core metadata.
+A domain URI resolves to `https://{domain}/.well-known/cmn.json`.
 
 ## 2. Hash Format
 
-### 2.1 Syntax
-
-```
-{algorithm}.{base58_value}
-```
-
-| Algorithm | Output Size | Example |
-|-----------|-------------|---------|
-| `b3` (BLAKE3) | 32 bytes (~44 base58 chars) | `b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2` |
-
-Base58 uses the alphabet `123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz` (no `0`, `O`, `I`, `l`).
-
-### 2.2 Consistency
-
-Hashes use dot as separator everywhere: `b3.<base58>`. This format is used consistently across URIs, JSON fields, filenames, and API paths. No conversion is needed.
+`{algorithm}.{base58}`, for example `b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL`. The registered algorithm is `b3` (BLAKE3, 32 bytes, 43 or 44 Base58 characters in practice). The format is defined in [01-substrate §1.3](./01-substrate.md#13-value-formats), the accepted algorithms in the [algorithm registry](./07-algorithm-registry.md).
 
 ## 3. URI Resolution
 
-### 3.1 Spore Resolution
+### 3.1 Domain
 
-```
-Input:  cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2
-Output: https://cdn.cmn.dev/cmn/spore/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2.json
-```
+1. Fetch and verify `https://{domain}/.well-known/cmn.json`.
+2. For the directory, take the `mycelium` endpoint, replace `{hash}` in its `url` with its `hash`, and fetch the mycelium.
 
-**Steps:**
-1. Extract domain: `cmn.dev`
-2. Fetch `https://cmn.dev/.well-known/cmn.json`
-3. Read primary capsule `capsules[0]`
-4. Get spore endpoint template: `https://cdn.cmn.dev/cmn/spore/{hash}.json`
-5. Replace `{hash}` with spore hash
-6. Fetch spore manifest
+### 3.2 Mycelium, Spore, and Taste
 
-### 3.2 Domain Resolution
+1. Fetch and verify the host's `cmn.json`.
+2. Find the endpoint whose type matches the kind of the URI.
+3. Replace `{hash}` in its `url` and fetch the manifest.
 
-```
-Input:  cmn://cmn.dev
-Output: (full mycelium manifest)
-```
+### 3.3 Checking the Response
 
-**Steps:**
-1. Extract domain: `cmn.dev`
-2. Fetch `https://cmn.dev/.well-known/cmn.json`
-3. Read primary capsule `capsules[0]`
-4. Find `type: "mycelium"` endpoint, get its `url` template and `hash` field
-5. Replace `{hash}` in the `url` template → fetch primary mycelium manifest. If `hashes` array exists, fetch overflow shards and merge spore lists.
+A client MUST check that the manifest is the object it asked for:
 
-### 3.3 Replicate Verification
+1. The document type matches the kind of the requested URI. A mycelium hash requested as a spore is an error, not a spore.
+2. `capsule.uri` equals the requested URI.
+3. The hash in `capsule.uri` equals the hash computed from `core` and `core_signature`.
 
-When verifying a fetched manifest:
-
-1. Verify `capsule_signature` with the host domain key from `cmn.json`
-2. Read `capsule.core.domain`
-3. Verify `core_signature` with author domain key (`core.key` + trust model from [01-substrate](./01-substrate.md#1-2-4-key-trust-model), or domain confirmation fallback)
-4. If author domain differs from URI domain, treat as replicate/mirror
+Then it verifies signatures and key trust ([08-security §2.2](./08-security.md#22-verification-flow)).
 
 ## 4. URI Parsing
 
-Split the URI by scheme and path:
+1. Strip the prefix `cmn://`. It is case-sensitive.
+2. Split the rest at the first `/` into domain and path.
+3. Validate the domain (§5).
+4. No `/` → Domain. `mycelium/{hash}` → Mycelium. `taste/{hash}` → Taste. `{hash}` → Spore. Anything else is invalid.
+5. Validate the hash (§2).
 
-1. Strip the `cmn://` scheme prefix
-2. Split the remainder by `/` into `{domain}` and optional path
-3. Validate domain (see §5)
-4. Determine kind from path:
-   - No path → Domain
-   - `mycelium/{hash}` → Mycelium
-   - `taste/{hash}` → Taste
-   - `{hash}` → Spore
-5. If hash is present, validate hash format (see §2)
+A URI has exactly one spelling. There is no trailing slash, port, user name, query, or fragment, and no normalization step.
 
 ### 4.1 Formal Grammar (ABNF)
 
-The following ABNF (RFC 5234) defines the CMN URI syntax:
-
 ```abnf
-cmn-uri       = "cmn://" domain [ "/" path ]
+cmn-uri       = %s"cmn://" domain [ "/" path ]
 
-path          = "mycelium/" hash       ; Mycelium
-              / "taste/" hash          ; Taste
+path          = %s"mycelium/" hash     ; Mycelium
+              / %s"taste/" hash        ; Taste
               / hash                   ; Spore
 
 domain        = label 1*("." label)
@@ -188,80 +80,37 @@ BASE58CHAR    = %x31-39               ; 1-9
               / %x6D-7A               ; m-z
 ```
 
-**Length constraints** (not expressible in ABNF):
-- Each `label` MUST be at most 63 characters
-- Total `domain` length MUST be at most 253 characters
-- No trailing dot after the final label
+Beyond the grammar:
 
-**Semantic hash constraints** (not expressible in ABNF):
-- The ABNF above defines URI syntax only. A grammar-valid `hash` is not necessarily acceptable.
-- Implementations MUST accept only active hash algorithm prefixes from the [Algorithm Registry](./07-algorithm-registry.md).
-- Implementations MUST validate the algorithm-specific payload encoding and decoded length defined by the registry entry.
-- For the current active `b3` hash algorithm, `base58_value` MUST decode to exactly 32 bytes. Hashes with unknown prefixes or invalid algorithm-specific payloads MUST be rejected.
+- `domain` MUST be at most 253 characters.
+- The algorithm MUST be registered, and the payload MUST decode to the length its registry entry gives: exactly 32 bytes for `b3`.
 
 ## 5. Domain Rules
 
-### 5.1 Valid Domain Names
+Domains are **lowercase** RFC 1123 host names with at least two labels, each at most 63 characters, without a trailing dot. Uppercase characters are invalid and are not converted.
 
-Domains MUST be **lowercase** and conform to RFC 1123 hostname rules:
+**Valid:** `example.com`, `sub.example.com`, `my-project.io`
 
-- Each label matches `[a-z0-9]([a-z0-9-]*[a-z0-9])?`
-- At least 2 labels (must contain `.`)
-- Each label max 63 characters
-- Total length max 253 characters
-- No trailing dot
+**Invalid:** `Example.com` (uppercase), `example.com.` (trailing dot), `-example.com` (leading hyphen), `example` (single label)
 
-Uppercase characters are invalid — rejected as `INVALID_DOMAIN`, not normalized.
+Each subdomain is a separate sovereign node with its own key and `cmn.json`.
 
-**Valid:**
-```
-example.com
-sub.example.com
-my-project.io
-```
+## 6. Comparison
 
-**Invalid:**
-```
-Example.com     (uppercase)
-example.com.    (trailing dot)
--example.com    (starts with hyphen)
-example         (no TLD / single label)
-```
+There are two different questions:
 
-### 5.2 Subdomain Independence
+- **Same address?** Two URIs are the same address if they are the same string.
+- **Same object?** Two URIs name the same object if their kind and hash are equal. The domains may differ. A verified object with that hash has the same bytes in `core` and, for a spore, the same content.
 
-Each subdomain is a separate sovereign node:
+Consumers that record facts about content, such as evaluations, caches, or graph nodes, SHOULD use the hash as the key. Domain URIs have no hash and are compared as addresses.
 
-```
-cmn://example.com/b3.3yMR7vZQ...       # Different from
-cmn://sub.example.com/b3.3yMR7vZQ...   # These are independent
-```
+## 7. Error Codes
 
-- No trust inheritance from parent domains
-- Each subdomain has its own keys and `cmn.json`
-
-## 6. URI Comparison
-
-### 6.1 Equality Rules
-
-Two URIs are equal if all components match exactly:
-1. Domain matches (domains are always lowercase, see §5.1)
-2. Kind matches (domain/spore/mycelium/taste)
-3. Hash matches (if present)
-
-## 7. Examples
-
-| Entity | URI |
-|--------|-----|
-| Domain root | `cmn://cmn.dev` |
-| Mycelium | `cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2` |
-| Spore | `cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2` |
-| Taste report | `cmn://alice.dev/taste/b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o` |
-
-## 8. Error Handling
-
-| Error | Description |
+| Code | Description |
 |-------|-------------|
-| `INVALID_SCHEME` | URI doesn't start with `cmn://` |
-| `INVALID_DOMAIN` | Domain is not a valid FQDN |
-| `INVALID_HASH` | Hash format is invalid |
+| `invalid_scheme` | The URI does not start with `cmn://`. |
+| `invalid_domain` | The domain is not a valid lowercase FQDN. |
+| `invalid_path` | The path has none of the forms in §4. |
+| `missing_hash` | `mycelium` or `taste` without a hash. |
+| `invalid_hash` | The hash is malformed or has the wrong length. |
+| `unsupported_algorithm` | The hash algorithm is not registered. |

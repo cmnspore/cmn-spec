@@ -1,34 +1,30 @@
 {
   "$schema": "https://cmn.dev/schemas/v1/spore-core.json",
+  "cmn": "v1/spore-core",
   "id": "cmn-spec",
-  "name": "Code Mycelial Network Specification",
-  "version": "1.4.0",
   "domain": "cmn.dev",
-  "key": "ed25519.7BmCWmBb2YeUWR7pmHvwAvi9wRm96VpZsJvZFSTfc2Uu",
-  "synopsis": "Code Mycelial Network (CMN) specification — normative documents, JSON schemas, and conformance test vectors for sovereign code distribution",
+  "name": "Content Mycelial Network Specification",
+  "version": "2.0.0",
+  "synopsis": "Content Mycelial Network (CMN) specification: normative documents, JSON schemas, and conformance test vectors for sovereign content distribution",
   "intent": [
-    "Provide the complete normative specification for the Code Mycelial Network protocol — seven chapters covering Substrate (discovery & identity), Mycelium (domain manifest), Spore (package format), Taste (safety evaluation), Strain (conventions), URI (addressing), and Algorithm Registry",
-    "Ship machine-readable JSON Schema definitions (cmn.json, mycelium.json, spore-core.json, spore.json, taste.json) for validating all protocol artifacts, plus conformance test vectors (merkle, signature, uri, capsule, taste gating, key rotation, bond traversal) so implementers can verify correctness without reading prose"
+    "Provide the normative specification of the Content Mycelial Network protocol: domain identity, domain directories, content format and delivery, evaluations, conventions, addressing, algorithms, and the security model",
+    "Ship JSON Schema definitions for every protocol document, and signed conformance vectors, so implementers can verify correctness without reading prose"
   ],
   "license": "CC0-1.0",
   "mutations": [
-    "Require verifiers to judge retired keys by the content's declared signing time (updated_at_epoch_ms, tasted_at_epoch_ms for taste), reject retired keys when it cannot be determined, make the retirement cutoff inclusive, and state that compromise requires revoked",
-    "Add 01-substrate §5.3 fixing the priority key order of published cmn.json, spore.json, mycelium.json, spore.core.json and taste.json while signing keeps JCS",
-    "Make the mycelium endpoint's primary hash authoritative for domain metadata and reserve hashes for overflow shards",
-    "Make core.key optional in spore.core.json and mycelium drafts, filled at release; still required in published spore.json replicates whose hosting domain differs from core.domain",
-    "Allow absorbed_from to be authored in spore.core.json (only spawned_from stays forbidden) and document the bond with field",
-    "Add signed capsule and key rotation conformance vectors, extend the mycelium vectors, and add manifest and spore.core consistency checks",
-    "Fix example responses to use kind: result, add the blob_tree_blake3_nfc glossary entry, and mark example keys and signatures as placeholders"
-  ],
-  "bonds": [],
-  "tree": {
-    "algorithm": "blob_tree_blake3_nfc",
-    "exclude_names": [
-      ".git",
-      ".cmn"
-    ],
-    "follow_rules": [
-      ".gitignore"
-    ]
-  }
+    "Break compatibility with every earlier release: hashes, manifests, and cmn.json from before are not valid",
+    "Sign the content tree hash and exact size inside core, and compute the URI hash of every object from core and core_signature alone",
+    "Replace blob_tree_blake3_nfc with tree_blake3_nfc: plain BLAKE3 file hashes, no exclusion rules, empty directories left out, executable bit taken from the delivery, names limited to code points assigned in Unicode 18.0",
+    "Add tree delivery: a verifiable file listing, files by hash, and optional files by path; remove archive deltas",
+    "Require access and replicable in the spore capsule, make license, intent and mutations optional, and drop the open source mandate",
+    "Add the signed cmn field that states the type and generation of every core, and stop requiring a host in $schema",
+    "Reduce cmn.json to one signed core for one domain, open to unknown fields",
+    "Require effective_serial for retired keys, reject revoked keys whatever time the content declares, and define valid key histories",
+    "Make cmn.json the only authority for the current mycelium, make the id of a directory entry optional, and remove mycelium shards",
+    "Define effective verdicts per taster domain and content hash; move the gating of local operations to client policy",
+    "State that verification uses the received JSON, limit integers to 2^53 - 1, and reject duplicate keys",
+    "Allow only https URLs, and http for .onion and .i2p, in the HTTP transport",
+    "Replace algorithm deprecation with the verify_only and compromised statuses, and register archive formats",
+    "Regenerate all conformance vectors with real hashes and signatures from an independent generator"
+  ]
 }

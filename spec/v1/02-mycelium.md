@@ -1,48 +1,42 @@
-# 02. Mycelium - Domain Manifest
+# 02. Mycelium - Domain Directory
 
-The **Mycelium** is a **Site Descriptor**. It represents a developer or organization and their published spores.
+The **mycelium** is the signed directory of a domain: who publishes there, and which content the domain currently chooses to list.
 
-## 1. Overview
+**Location:** the `mycelium` endpoint in `cmn.json` (see [01-substrate §1.2.1](./01-substrate.md#121-domain-entry-point-cmnjson))
+**Schema:** [`mycelium.json`](../../schemas/v1/mycelium.json) (see [01-substrate §6](./01-substrate.md#6-protocol-versioning))
 
-The domain entry point (`cmn.json`) is documented in [01-substrate.md](./01-substrate.md#1-2-1-domain-entry-point-cmn-json). This document covers the full mycelium manifest that contains the complete site metadata.
-
-**Location:** Defined by the `type: "mycelium"` endpoint in `cmn.json` (e.g., `https://cmn.dev/cmn/mycelium/{hash}.json`)
-**Schema:** `https://cmn.dev/schemas/v1/mycelium.json` (hostname non-authoritative — see [01-substrate §6](./01-substrate.md#6-protocol-versioning))
-**Size:** ~1-10 KB
+## 1. Format
 
 ```json
 {
   "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
   "capsule": {
-    "uri": "cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
+    "uri": "cmn://cmn.dev/mycelium/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
     "core": {
+      "cmn": "v1/mycelium",
       "domain": "cmn.dev",
-      "key": "ed25519.5XmkQ9vZP8nL3xJdFtR7wNcA6sY2bKgU1eH9pXb4",
-      "name": "cmn.dev",
-      "synopsis": "",
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "name": "CMN",
+      "synopsis": "Reference specification and tools",
       "updated_at_epoch_ms": 1769777183174,
       "spores": [
         {
           "id": "cmn-spec",
-          "hash": "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
+          "hash": "b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
           "name": "CMN Protocol Specification",
-          "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution"
+          "synopsis": "Sovereign content distribution"
         },
         {
-          "id": "cmn-tools",
-          "hash": "b3.8cQnH4xPmZ2vLkJdRt7wNbA9sF3eYgU1hK6pXq5",
-          "name": "CMN Tools",
-          "synopsis": "Command-line and service tooling for the CMN protocol"
+          "hash": "b3.YYDy9FNpwKp3BZwuE1QE5wamqyCNAZ8GEWwJJhVAB96",
+          "name": "Episode 1"
         }
       ]
     },
-    "core_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+    "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG"
   },
-  "capsule_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+  "capsule_signature": "ed25519.4D2fpLhrys5ihVjLZrymi7PseRYd3FwZNw4xrpb22SHK8xgVNAndX6KqYeC759hnS4GHLZQ192tqUWBnhftwx6Je"
 }
 ```
-
-**Note:** Content endpoints (`spore`, `archive`, `taste`) are defined in the `cmn.json` endpoint array, not in the mycelium manifest. See [01-substrate §1.2.1](./01-substrate.md#1-2-1-domain-entry-point-cmn-json).
 
 ## 2. Field Definitions
 
@@ -50,36 +44,41 @@ The domain entry point (`cmn.json`) is documented in [01-substrate.md](./01-subs
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `$schema` | String | `https://cmn.dev/schemas/v1/mycelium.json` (hostname non-authoritative — see [01-substrate §6](./01-substrate.md#6-protocol-versioning)). |
-| `capsule` | Object | The capsule container. |
-| `capsule.uri` | String | Mycelium URI: `cmn://{domain}/mycelium/{hash}` |
-| `capsule.core` | Object | The mycelium content. |
-| `capsule.core.name` | String | Developer or organization name. |
-| `capsule.core.domain` | String | The domain (e.g., `cmn.dev`). |
-| `capsule.core.key` | String? | Optional Ed25519 public key of the content author (`ed25519.<base58>`). Optional in drafts; populated at release time to enable offline signature verification once the key-domain binding is already trusted, without fetching `cmn.json`. |
-| `capsule.core.synopsis` | String | Brief description of the developer/org. |
-| `capsule.core.bio` | String? | Multiline markdown with full details about this domain. |
-| `capsule.core.nutrients` | Array? | Nutrient methods, ordered by preference (first = preferred). Omit if none. See §2.3. |
-| `capsule.core.updated_at_epoch_ms` | Number | Unix timestamp in milliseconds. Used for version ordering. |
-| `capsule.core.spores` | Array? | List of published spores. Omit if the domain has not published any spores yet. |
-| `capsule.core.tastes` | Array? | Published taste reports (`{hash, target_uri}`) for mirror discovery and re-submission. Omit if none. |
-| `capsule.core_signature` | String | Ed25519 signature of the `core` object (`ed25519.<base58>`, JCS canonical). |
-| `capsule_signature` | String | Ed25519 signature of the `capsule` object (`ed25519.<base58>`, JCS canonical). |
+| `$schema` | String | Schema hint (see [01-substrate §6](./01-substrate.md#6-protocol-versioning)). |
+| `capsule.uri` | String | `cmn://{domain}/mycelium/{hash}` |
+| `capsule.core.cmn` | String | `v1/mycelium`. |
+| `capsule.core.domain` | String | The domain described. |
+| `capsule.core.key` | String | The public key that made `core_signature`. |
+| `capsule.core.name` | String | Name of the person, project, or organization. |
+| `capsule.core.synopsis` | String | One-line description. May be empty. |
+| `capsule.core.bio` | String? | Markdown with full details. |
+| `capsule.core.nutrients` | Array? | Ways to pay this domain, in order of preference (§2.3). |
+| `capsule.core.updated_at_epoch_ms` | Integer | When this directory was written. MUST be greater than in every earlier mycelium of the domain. |
+| `capsule.core.spores` | Array? | Listed spores (§2.2). |
+| `capsule.core.tastes` | Array? | Published taste reports, as `{hash, target_uri}`. |
+| `capsule.core_signature` | String | Signature of `core` in JCS form. |
+| `capsule_signature` | String | Signature of `capsule` in JCS form. |
 
-### 2.2 Spore Entry
+### 2.2 Spore Entries
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `id` | String | Stable identifier for the spore (e.g., `cmn-tools`). Used for deduplication across releases. **Required.** |
-| `hash` | String | BLAKE3 hash with prefix (e.g., `b3.3yMR7vZQ9hL2x...`). **Required.** |
-| `name` | String | Human-readable name of the spore. **Required.** |
-| `synopsis` | String? | Optional short description. |
+| `hash` | String | The hash of the spore's URI. Identifies the entry; it MUST NOT appear twice. |
+| `name` | String | Title. |
+| `id` | String? | The spore's `id`, if it has one. |
+| `synopsis` | String? | Short description. |
 
-**Note:** Spore entries use `hash` instead of full `uri` to keep the file size small. Clients can construct the full URI as `cmn://{domain}/{hash}`. The `id` field matches the `id` in `spore.core.json` and ensures that re-releasing a spore replaces the previous entry rather than appending a duplicate.
+The spore URI is `cmn://{domain}/{hash}`. An entry can refer to a replicate; the author is stated in the spore's own core.
+
+**What the directory means:** it lists what the domain chooses to show now. It is not a history and not an update channel:
+
+- A spore that is not listed is not withdrawn or invalid. Its URI keeps its meaning.
+- Two entries MAY have the same `id`. Consumers MUST NOT conclude from an `id`, a `version`, or the order of entries that one spore replaces another. A publishing tool may replace its own earlier entry with the same `id`; that is a convenience of the tool.
+- The directory carries protocol data only. Media types, access terms, and other display information are in the spore manifests.
 
 ### 2.3 Nutrients
 
-Optional array of nutrient methods, ordered by preference (first entry = preferred). Each entry is a typed method object with `type` as the only required field. All entries MAY include `label` for UI display.
+Each entry is an object with `type` and fields defined by the matching payment convention. All entries MAY have a `label`.
 
 ```json
 {
@@ -93,234 +92,68 @@ Optional array of nutrient methods, ordered by preference (first entry = preferr
 }
 ```
 
-Nutrient types align with `strain-payment-method-*` conventions. Each type below corresponds to a strain (e.g., `lightning` → `strain-payment-method-lightning`), and field names match the strain's payment request fields where applicable.
+`type` is an open string; new payment networks need no protocol change. The types below correspond to the `strain-payment-method-*` conventions, which define their fields:
 
-The base `mycelium.json` schema only requires `type` for nutrient entries. Type-specific required fields below are convention-level requirements enforced by corresponding `strain-payment-method-*` conventions and tooling.
-
-**Direct payment types** — static addresses for voluntary donations:
-
-| Type | Required Fields | Optional Fields | Description |
+| Type | Required fields | Optional fields | Description |
 | :--- | :--- | :--- | :--- |
-| `lightning` | `address` or `offer` | | Lightning address (user@domain, compatible with Nostr zaps) or BOLT12 offer (`lno1...`). One entry per form. |
-| `onchain_btc` | `address` | | Bitcoin L1 address. |
-| `liquid` | `address` | `asset_id` | Liquid sidechain address. |
-| `evm` | `chain_id`, `recipient` | `token` | Ethereum or L2 (Arbitrum, Base, Optimism, etc.). `token`: ERC-20 contract address or `"native"` (default). |
-| `solana` | `recipient` | `token` | Solana address. `token`: SPL mint address or `"native"` (default). |
+| `lightning` | `address` or `offer` | | Lightning address, or BOLT12 offer. One entry per form. |
+| `onchain_btc` | `address` | | Bitcoin address. |
+| `liquid` | `address` | `asset_id` | Liquid address. |
+| `evm` | `chain_id`, `recipient` | `token` | Ethereum or an L2. `token`: contract address or `native` (default). |
+| `solana` | `recipient` | `token` | Solana address. `token`: SPL mint address or `native` (default). |
 | `monero` | `address` | | Monero address. |
+| `webpage` | `url` | | A payment, sponsorship, or checkout page. |
 
-**Webpage type** — any nutrient page, platform profile, or checkout:
+Entries say *where* to pay, not how much. They are inside the signed core, so a mirror cannot redirect payments.
 
-| Type | Required Fields | Description |
-| :--- | :--- | :--- |
-| `webpage` | `url` | Human-facing payment page (GitHub Sponsors, Open Collective, Polar.sh, etc.). |
+## 3. Signing and Hashing
 
-The `type` field is an open string — any value is valid. New payment networks require no protocol update.
+1. Sign `core` in JCS form → `core_signature`.
+2. Compute the URI hash from `core` and `core_signature` ([01-substrate §2.2](./01-substrate.md#22-uniform-uri-hash)).
+3. Build `capsule` with `uri`, `core`, and `core_signature`.
+4. Sign `capsule` in JCS form → `capsule_signature`.
+5. Publish the mycelium, then publish a `cmn.json` with a higher `serial` whose `mycelium` endpoint names the new hash.
 
-**Design notes:**
-- Nutrient type names match `strain-payment-{type}` — a tool can map a nutrient entry to the corresponding strain convention without a lookup table.
-- No amounts — nutrient entries declare *where* to pay, not *how much*. Donation amounts are the donor's choice.
-- No dependency splits — nutrients declares "how to pay this domain." Dependency-aware distribution is a tool-layer concern: tooling MAY traverse the bond graph (`depends_on`, `spawned_from`, `absorbed_from`) and collect nutrient methods from each domain's mycelium.
-- Nutrients is inside `core` and protected by `core_signature` — mirrors cannot tamper with the original author's nutrient addresses.
+A mycelium is immutable. Every change produces a new one with a new hash.
 
-## 3. Schema Validation
+## 4. Which Mycelium Is Current
 
-**Schema:** `https://cmn.dev/schemas/v1/mycelium.json` (see [01-substrate §6](./01-substrate.md#6-protocol-versioning))
+**With `cmn.json`:** the mycelium named by the accepted `cmn.json` with the highest `serial` is current, unconditionally. Its `updated_at_epoch_ms` does not matter. A mycelium has no serial of its own, so there is one clock and it is the domain's.
 
-Validators SHOULD embed schemas for offline validation. No network fetch should be required.
+**Without `cmn.json`:** some channels deliver a mycelium alone, for example a pulse or a relay event. A receiver that has no newer `cmn.json` to consult compares `updated_at_epoch_ms` with the mycelium it holds:
 
-## 4. Signing and Hashing
+| Offered mycelium | Result |
+| :--- | :--- |
+| Same hash | Duplicate. Nothing changes; not an error. |
+| Later time | Becomes current. |
+| Same time, different hash | Conflict. Rejected. |
+| Earlier time | Stale. Rejected. |
 
-### 4.1 Core Signature
+A mycelium accepted this way is superseded by whatever a later `cmn.json` names, and does not supersede a mycelium named by a `cmn.json` until the domain's `cmn.json` has been checked again.
 
-The `core_signature` signs the `core` object:
+To support this, publishers MUST write an `updated_at_epoch_ms` greater than that of the mycelium they replace, even if the local clock is behind it.
 
-1. Serialize `core` using JCS (RFC 8785)
-2. Sign the canonical bytes with Ed25519 private key
-3. Format as `ed25519.<base58>`
+## 5. Resolution
 
-**Purpose:**
-- Protects mycelium metadata (name, synopsis, updated_at_epoch_ms, spore list) from tampering
-- The `updated_at_epoch_ms` timestamp is included to prevent replay attacks
+1. Resolve and verify `cmn.json`.
+2. Take `url` and `hash` of the `mycelium` endpoint and fetch the mycelium.
+3. Verify it as described in [08-security §2.2](./08-security.md#22-verification-flow).
 
-### 4.2 Content Hash Calculation
+A missing endpoint is an error; there are no default URLs. A Synapse node is a fallback for an unreachable domain, not a default source.
 
-The hash in `capsule.uri` is calculated from `core` + `core_signature`:
-
-1. Construct hash input: `{"core": <core>, "core_signature": "<signature>"}`
-2. Serialize hash input using JCS
-3. Hash with BLAKE3 → `b3.<base58>`
-4. The mycelium URI is `cmn://{domain}/mycelium/{hash}`. The primary shard hash is stored in the `hash` field on the `type: "mycelium"` endpoint in `cmn.json`; additional overflow shard hashes are stored in its optional `hashes` array.
-
-**Key Properties:**
-- Changing any core field (name, synopsis, spores) changes the hash
-- Hash includes the core_signature (tamper-proof)
-- URI contains the hash for content addressing
-
-### 4.3 Capsule Signature
-
-The `capsule_signature` signs the entire `capsule` object (including `uri`):
-
-1. Build capsule: `{"uri": <uri>, "core": <core>, "core_signature": "<signature>"}`
-2. Serialize using JCS
-3. Sign with Ed25519 private key → `ed25519.<base58>`
-
-**Purpose:**
-- Verifies entire capsule including URI
-- Prevents tampering with any field
-- URI is protected by signature
-
-### 4.4 Canonical JSON (JCS)
-
-All signatures and hashes use JCS (see [01-substrate §1.3](./01-substrate.md#1-3-value-formats)).
-
-## 5. Publishing Workflow
-
-**Publishing implementations MUST:**
-1. Build the `core` object
-2. Sign core → `core_signature`
-3. Compute hash from core + core_signature
-4. Construct `uri` with hash: `cmn://{domain}/mycelium/{hash}`
-5. Build `capsule` with uri, core, core_signature
-6. Sign capsule → `capsule_signature`
-7. Save full mycelium to `/cmn/mycelium/{hash}.json`
-8. Generate cmn.json capsule entry with endpoints (including `type: "mycelium"` with the primary `hash` and optional overflow `hashes` array)
-9. Sign cmn.json capsules array → `capsule_signature`
-10. Save to `cmn.json`
-
-## 6. File Organization
+Everything can be served as static files:
 
 ```
 site_root/
 ├── .well-known/
-│   └── cmn.json                                          # Domain entry point (~150 bytes)
+│   └── cmn.json
 └── cmn/
-    ├── mycelium/
-    │   └── b3.3yMR7vZQ9hL2x...pTa2.json                  # Current version
-    └── spore/
-        └── b3.3yMR7vZQ9hL2x...pTa2.json                  # Spore manifest (tree hash: b_t_b3_nfc.<hash>)
+    ├── mycelium/{hash}.json
+    ├── spore/{hash}.json
+    ├── archive/{hash}.tar.zst
+    ├── tree/{hash}.json
+    ├── blob/{blob_hash}
+    └── taste/{hash}.json
 ```
 
-**Benefits:**
-- Old versions retained for history (optional)
-- CDN can cache full mycelium files indefinitely (hash-based URLs)
-- Capsule is always at the same path (easy to find)
-
-## 7. Content Resolution
-
-### 7.1 Hash Lookup and Sharding
-
-The mycelium endpoint in `cmn.json` carries the required primary `hash` and an optional `hashes` array of overflow shards. Most domains use only the primary shard and omit `hashes`.
-
-**Shard rules:**
-- Every shard is a valid `mycelium.json` (same schema, independently signed). All shards MUST have identical `name`, `domain`, `key`, and `synopsis` values — a mismatch is an error.
-- The primary `hash` is authoritative for domain metadata, including `nutrients` and `bio`. Overflow shards set `nutrients: []` and omit `bio`; clients do not replace primary metadata with overflow metadata.
-- Each spore appears in exactly one shard. Clients merge `core.spores` from all shards.
-- Clients compare the cached primary `hash` and overflow `hashes` together against the live endpoint. Only changed hashes need re-fetching.
-
-### 7.2 Mycelium Resolution
-
-When fetching the full mycelium content:
-
-Find the `type: "mycelium"` endpoint in `capsules[0].endpoints`:
-- Fetch the primary `hash` first, replacing `{hash}` in the endpoint's `url` template, then fetch each hash in the optional `hashes` array exactly once
-- Example:
-  - Hash = `b3.3yMR7vZQ9hL2x...pTa2`
-  - URL = `https://cmn.dev/cmn/mycelium/b3.3yMR7vZQ9hL2x...pTa2.json`
-- Merge `core.spores` from all fetched shards into a single list
-
-If endpoints are missing, return an error - there are no default fallback URLs.
-
-### 7.3 Spore Resolution
-
-When a client needs to fetch a specific spore:
-
-Find the `type: "spore"` endpoint in `capsules[0].endpoints`:
-- Replace `{hash}` in the endpoint's `url` template with the spore hash
-
-Resolution flow: cmn.json → find `type: "spore"` endpoint → fetch spore.
-
-If endpoints are missing, return an error. Synapse is only a **fallback** when the domain is unreachable, not a default endpoint.
-
-**Static Deployment:** This design allows static file hosting without any server-side logic.
-
-## 8. Pulse (Publishing Updates)
-
-When mycelium is updated, publishing tools MUST regenerate both the capsule and full mycelium files.
-
-**Optional notification:**
-
-Publishing implementations MAY send a Pulse notification to one or more Synapse nodes (see [05-strain §5.2](05-strain.md)).
-
-**Synapse Validation:**
-
-1. **Schema Validation**: Validate against embedded schema
-2. **Signature Verification**: Verify `core_signature` and `capsule_signature` against the domain's public key
-3. **Version Check**: Compare `updated_at_epoch_ms` with cached version
-   - `new > cached` → Accept (newer version)
-   - `new == cached`, same hash → Ignore (duplicate)
-   - `new == cached`, different hash → **Reject** (conflict — publisher MUST increment timestamp to correct)
-   - `new < cached` → **Reject** (older version)
-
-**Content Correction:** If a publisher needs to fix a mistake (e.g., typo in synopsis, wrong spore entry), they MUST increment `updated_at_epoch_ms` before re-signing and re-publishing. This produces a new hash and a newer timestamp, which a Synapse node can accept as an ordinary update. The monotonic timestamp requirement ensures that corrections are unambiguous and prevents conflicting edits.
-
-Replay and rollback analysis for these timestamp rules is covered in [08-security §4](./08-security.md#4-replay-and-rollback-analysis).
-
-## 9. Example
-
-**Entry Point (`cmn.json`):**
-The complete documents below illustrate schema structure. Their keys and signatures are placeholders, so they are not cryptographic verification fixtures.
-```json
-{
-  "$schema": "https://cmn.dev/schemas/v1/cmn.json",
-  "capsules": [
-    {
-      "uri": "cmn://cmn.dev",
-      "serial": 1,
-      "key": "ed25519.5XmkQ9vZP8nL3xJdFtR7wNcA6sY2bKgU1eH9pXb4",
-      "history": [],
-      "endpoints": [
-        {"type": "mycelium", "url": "https://cmn.dev/cmn/mycelium/{hash}.json", "hash": "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"},
-        {"type": "spore",    "url": "https://cmn.dev/cmn/spore/{hash}.json"},
-        {"type": "archive",  "url": "https://cmn.dev/cmn/archive/{hash}.tar.zst", "format": "tar+zstd"},
-        {"type": "taste",    "url": "https://cmn.dev/cmn/taste/{hash}.json"}
-      ]
-    }
-  ],
-  "capsule_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-}
-```
-
-**Client resolution:** Find the `type: "mycelium"` endpoint, fetch its primary `hash`, then any optional overflow `hashes`, using the `url` template. Preserve primary metadata and merge all shard spore lists.
-
-**Full (`/cmn/mycelium/b3.3yMR7vZQ9hL2x...pTa2.json`):**
-```json
-{
-  "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
-  "capsule": {
-    "uri": "cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-    "core": {
-      "domain": "cmn.dev",
-      "key": "ed25519.5XmkQ9vZP8nL3xJdFtR7wNcA6sY2bKgU1eH9pXb4",
-      "name": "cmn.dev",
-      "synopsis": "",
-      "updated_at_epoch_ms": 1769777183174,
-      "spores": [
-        {
-          "id": "cmn-spec",
-          "hash": "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-          "name": "CMN Protocol Specification",
-          "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution"
-        },
-        {
-          "id": "cmn-tools",
-          "hash": "b3.8cQnH4xPmZ2vLkJdRt7wNbA9sF3eYgU1hK6pXq5",
-          "name": "CMN Tools",
-          "synopsis": "Command-line and service tooling for the CMN protocol"
-        }
-      ]
-    },
-    "core_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-  },
-  "capsule_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-}
-```
+Files under `cmn/` are named by hash and can be cached without expiry. `cmn.json` cannot.

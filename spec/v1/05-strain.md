@@ -17,7 +17,7 @@ Both are non-transitive by design.
 
 ### 2.1 Why Conventions as Spores
 
-Conventions could be defined as external documents, but packaging them as spores brings immediate benefits: they get content-addressed URIs, cryptographic signatures, version history via `spawned_from`, and discovery through the same infrastructure as any other code. A strain is not special infrastructure — it is just a spore whose content happens to define requirements for other spores.
+Conventions could be defined as external documents, but packaging them as spores brings immediate benefits: they get content-addressed URIs, cryptographic signatures, lineage via `spawned_from`, and discovery through the same infrastructure as any other content. A strain is not special infrastructure — it is just a spore whose content happens to define requirements for other spores.
 
 ### 2.2 Why Non-Transitive
 

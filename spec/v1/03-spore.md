@@ -1,9 +1,9 @@
-# 03. Spore - Package Format
+# 03. Spore - Content Format
 
-The **Spore** is a **Logic Capsule**. It relies on its URI for identity and carries the logic DNA.
+A **spore** is a signed, content-addressed directory of files. The files and the description of them (`spore.core.json`) are always together in that directory, whatever the content is: a source tree, an agent skill, a binary for several platforms, one episode of a podcast, a video stream with its segments, a dataset, or a collection whose only content is its `bonds`.
 
-**Location:** Defined by the `type: "spore"` endpoint in `cmn.json` (e.g., `https://cmn.dev/cmn/spore/{hash}.json`)
-**Schema:** `https://cmn.dev/schemas/v1/spore.json` (hostname non-authoritative — see [01-substrate §6](./01-substrate.md#6-protocol-versioning))
+**Location:** the `spore` endpoint in `cmn.json` (see [01-substrate §1.2.1](./01-substrate.md#121-domain-entry-point-cmnjson))
+**Schema:** [`spore.json`](../../schemas/v1/spore.json) (see [01-substrate §6](./01-substrate.md#6-protocol-versioning))
 
 ## 1. The `spore.json` Manifest
 
@@ -11,36 +11,33 @@ The **Spore** is a **Logic Capsule**. It relies on its URI for identity and carr
 {
   "$schema": "https://cmn.dev/schemas/v1/spore.json",
   "capsule": {
-    "uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
+    "uri": "cmn://cmn.dev/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
     "core": {
-      "id": "cmn-spec",
-      "name": "CMN Protocol Specification",
+      "cmn": "v1/spore",
+      "id": "field-notes-01",
+      "name": "Field Notes, Episode 1",
       "domain": "cmn.dev",
-      "key": "ed25519.5XmkQ9vZP8nL3xJdFtR7wNcA6sY2bKgU1eH9pXb4",
-      "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution",
-      "intent": ["add intent and changes array fields to spore core"],
-      "license": "CC0-1.0",
-      "mutations": [
-        "§2.2 Core Fields: intent type String → Array",
-        "§2.2 Core Fields: add mutations field (Array)",
-        "§2.4 Bond Types: add optional reason field",
-        "§1, §4.1, §6 example JSON updated"
-      ],
-      "size_bytes": 142857,
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "synopsis": "Recording mushrooms after rain",
+      "license": "CC-BY-4.0",
+      "size_bytes": 48211934,
       "updated_at_epoch_ms": 1700000000000,
       "bonds": [],
       "tree": {
-        "algorithm": "blob_tree_blake3_nfc",
-        "exclude_names": [".git", ".cmn"],
-        "follow_rules": [".gitignore"]
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
+        "entry": "ep01.mp4",
+        "media_type": "video/mp4"
       }
     },
-    "core_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
+    "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+    "access": "public",
+    "replicable": true,
     "dist": [
-      { "type": "archive" }
+      { "type": "tree" }
     ]
   },
-  "capsule_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+  "capsule_signature": "ed25519.4D2fpLhrys5ihVjLZrymi7PseRYd3FwZNw4xrpb22SHK8xgVNAndX6KqYeC759hnS4GHLZQ192tqUWBnhftwx6Je"
 }
 ```
 
@@ -50,656 +47,337 @@ The **Spore** is a **Logic Capsule**. It relies on its URI for identity and carr
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `$schema` | String | `https://cmn.dev/schemas/v1/spore.json` (hostname non-authoritative — see [01-substrate §6](./01-substrate.md#6-protocol-versioning)). |
-| `capsule` | Object | The capsule container. |
-| `capsule.uri` | String | Full URI: `cmn://{domain}/{hash}` |
-| `capsule_signature` | String | Ed25519 signature of entire `capsule` object (`ed25519.<base58>`, JCS canonical). |
+| `$schema` | String | Schema hint (see [01-substrate §6](./01-substrate.md#6-protocol-versioning)). |
+| `capsule` | Object | The signed container. |
+| `capsule.uri` | String | `cmn://{domain}/{hash}`; the domain is the host. |
+| `capsule_signature` | String | Signature of `capsule` in JCS form, by the host. |
 
 ### 2.2 Core Fields (Immutable)
 
-| Field | Type | Description |
-| :--- | :--- | :--- |
-| `capsule.core` | Object | Immutable metadata (part of spore identity). |
-| `capsule.core.name` | String | Human-readable display name (e.g., `CMN Protocol Specification`). |
-| `capsule.core.domain` | String | The domain of the publisher (e.g., `cmn.dev`). |
-| `capsule.core.key` | String | Author's Ed25519 public key (`ed25519.<base58>`). Optional in `spore.core.json` drafts (populated by release tooling from the publisher identity if omitted). In published `spore.json`, optional when `capsule.domain == capsule.core.domain` (the hosting domain's key in `cmn.json` is authoritative), but required for replicates where `capsule.domain != capsule.core.domain` so clients can verify `core_signature` offline. See [01-substrate §1.2.4](./01-substrate.md#1-2-4-key-trust-model) for trust model. |
-| `capsule.core.synopsis` | String | One-line summary — a visitor reads this alone and understands what the spore does. |
-| `capsule.core.intent` | Array | The spore's reason for being — why it exists, what problem it solves, who it serves. Each array element is a paragraph. Permanent across releases — a reader understands the spore's purpose from intent alone, without reading source code. |
-| `capsule.core.mutations` | Array? | What changed in this release relative to the `spawned_from` parent. Each entry is a concise change description — specific, factual, reviewable. Rewritten on each release. Omit for initial releases. |
-| `capsule.core.size_bytes` | Number | Total uncompressed source size in bytes — sum of all blob content sizes from tree hash computation. Populated by release tooling, not present in `spore.core.json` draft. |
-| `capsule.core.license` | String | SPDX License Identifier. |
-| `capsule.core.bonds` | Array? | List of `{uri, relation, id?, reason?}` (See §2.4 Bond Types). Omit if the spore has no bonds. |
-| `capsule.core.tree` | Object | Tree hash configuration. |
-| `capsule.core.tree.algorithm` | String | Tree hash algorithm (e.g., `blob_tree_blake3_nfc`). |
-| `capsule.core.tree.exclude_names` | Array? | Files/patterns to skip (e.g., `[".git", ".cmn"]`). Omit if none. |
-| `capsule.core.tree.follow_rules` | Array? | Ignore systems to honor (e.g., `[".gitignore"]`). Omit if none. |
-| `capsule.core.updated_at_epoch_ms` | Number | Content update timestamp (milliseconds since Unix epoch). Publishers SHOULD derive it from the latest Git commit time for the source tree when available, with max file mtime as fallback. |
-| `capsule.core_signature` | String | Ed25519 signature of `capsule.core` (`ed25519.<base58>`, JCS canonical). |
-
-### 2.2.1 Common Extensions
-
-The following fields are **optional** and not required by the protocol. When present in `core`, they participate in the hash like any other core field.
+`core` says what the content is. It is signed by the author and determines the hash.
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `capsule.core.id` | String | Opaque publisher-defined identifier (e.g., `cmn-spec`). Useful for mycelium deduplication and tooling. |
-| `capsule.core.version` | String | Human-readable version (e.g., `1.0.0`). Meaningful to the publisher; visitors address by hash. |
+| `cmn` | String | `v1/spore`. |
+| `name` | String | Title. |
+| `synopsis` | String | One line that is understandable on its own. |
+| `domain` | String | The author's domain. |
+| `key` | String | The author's public key. |
+| `size_bytes` | Integer | Exact sum of the sizes of all files. |
+| `updated_at_epoch_ms` | Integer | When the content was last changed, as declared by the author. |
+| `tree` | Object | What the files are (below). |
+| `id` | String? | Opaque publisher-defined identifier. |
+| `version` | String? | Display label. The protocol never parses or orders it. |
+| `intent` | Array? | Why the spore exists, one paragraph per item. Permanent across releases. |
+| `mutations` | Array? | What changed relative to the `spawned_from` parent, one item per change. |
+| `license` | String? | SPDX license expression (see [01-substrate §4.1](./01-substrate.md#41-license)). |
+| `bonds` | Array? | Relations to other spores (§2.4). |
 
-**id vs name:**
-- `id`: Consumers MUST treat it as opaque and MUST NOT use raw `id` directly as a filesystem path, shell token, or URL path segment.
-- Implementations MAY derive a local-safe name from `id`. If that derivation is unsafe or collides, they MUST fall back to the spore hash.
-- `name`: Displayed to users. Can contain spaces and special characters.
+| `tree` field | Type | Description |
+| :--- | :--- | :--- |
+| `algorithm` | String | Tree hash algorithm, `tree_blake3_nfc` (§4.6). |
+| `hash` | String | Root hash of the content tree. |
+| `entry` | String? | Path of the file to open first. The file MUST exist in the tree. |
+| `media_type` | String? | IANA media type of `entry`, or of the content as a whole if there is no `entry`. |
 
-### 2.3 Distribution Fields (Mutable)
+`capsule.core_signature` is the signature of `core` in JCS form, by the author.
+
+**`id` handling:** consumers MUST treat `id` as opaque and MUST NOT use it directly as a filesystem path, shell token, or URL path segment. A local name derived from it that is unsafe or taken falls back to the hash.
+
+### 2.3 Hosting Fields
+
+These fields are in `capsule`, beside `core`. They describe how this host offers the content, do not take part in the hash, and can be changed by signing the capsule again.
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `capsule.dist` | Array | Physical source locations (e.g., `git`, `ipfs`). Replicate-friendly. MUST contain at least one entry. |
+| `access` | String | `public`: this host serves the content without authentication. `restricted`: this host may require it (see [01-substrate §3.3](./01-substrate.md#33-access-control)). |
+| `replicable` | Boolean | Whether third parties may re-host the content (see [01-substrate §4.2](./01-substrate.md#42-replicating)). |
+| `dist` | Array | Ways to obtain the content. At least one entry. |
 
-Each `dist` entry MUST be one of:
-- `{ "type": "archive" }` — archive download, resolved via `cmn.json` endpoints
-- `{ "type": "git", "url": "<url>", "ref"?: "<ref>" }`
-- `{ "type": "ipfs", "cid": "<cid-or-uri>" }`
-- `{ "type": "<extension>", ... }` (protocol extension entry)
+`access` and `replicable` are required, so that a publisher always states them and a client never has to guess.
 
-The first three are built-in v1 entries. `archive` uses endpoint indirection: the spore's hash is resolved through the `type: "archive"` endpoint's `url` template in `cmn.json` (e.g., `https://example.com/cmn/archive/{hash}.tar.zst`). No `filename` field is needed — the URL template includes the file extension. For future protocols, use the extension form with a `type` field (for example, `{ "type": "s3", "url": "..." }`). Consumers that do not understand an extension `type` MAY skip that entry and continue trying other `dist` entries. When a replicator rewrites `dist`, it MUST preserve the origin-signed capsule it received (or at least its `dist` array and `capsule_signature`) in local audit metadata, so visitors can inspect how distribution information changed across replicas.
-
-**Incremental delivery note:**
-- `type=archive` is a full content snapshot transport.
-- Delta discovery is endpoint-driven (not dist-driven): clients MAY attempt the archive endpoint's `delta_url` first when present.
-- `delta_url` MUST include `{hash}` (target hash) and `{old_hash}` (local cached base hash). Delta direction is always `old_hash -> hash`.
-- Clients MUST use the archive endpoint's `format` field to select decoders, not URL suffix guessing.
-- The examples in this spec use `format = tar+zstd`, but the protocol does not privilege any single archive format.
-- If delta fetch/apply fails, or no valid base is available, clients SHOULD fall back to full `type=archive`.
-- Any optimization path (delta or full) MUST converge to the same final verified content hash (see §5.1).
+| `dist` entry | Description |
+| :--- | :--- |
+| `{"type": "archive"}` | Served by the host's `archive` endpoint. |
+| `{"type": "tree"}` | Served by the host's `tree` endpoint. |
+| `{"type": "git", "url": "...", "ref": "..."}` | Where the source repository lives. Information for people; clients MUST NOT obtain content from it. |
+| `{"type": "ipfs", "cid": "..."}` | Content by IPFS CID. |
+| `{"type": "...", ...}` | Extension. Clients skip types they do not know. |
 
 ### 2.4 Bond Types
 
-Bonds declare relationships to other spores:
+Bonds declare directed relations to other spores:
 
 ```json
 {
   "bonds": [
     {
       "relation": "spawned_from",
-      "uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-    },
-    {
-      "relation": "depends_on",
-      "uri": "cmn://lib.dev/b3.8cQnH4xPmZ2vLkJdRt7wNbA9sF3eYgU1hK6pXq5",
-      "id": "signing-lib",
-      "reason": "Provides Ed25519 signature verification for spore manifests and domain key validation"
+      "uri": "cmn://cmn.dev/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL"
     },
     {
       "relation": "follows",
-      "uri": "cmn://cmn.dev/b3.8cQnH4xPmZ2vLkJdRt7wNbA9sF3eYgU1hK6pXq5",
-      "id": "agent-first-data",
-      "reason": "Implements agent-first-data naming conventions for all field names"
-    },
-    {
-      "relation": "absorbed_from",
-      "uri": "cmn://other.dev/b3.8cQnH4xPmZ2vLkJdRt7wNbA9sF3eYgU1hK6pXq5",
-      "reason": "Merged authentication module with OAuth and domain verification support"
+      "uri": "cmn://cmn.dev/b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
+      "id": "strain-payment-method-evm",
+      "reason": "Accepts EVM payments",
+      "with": { "chains": [8453, 42161] }
     }
   ]
 }
 ```
 
-**Bond fields:**
+| Field | Type | Description |
+|-------|------|-------------|
+| `uri` | String | URI of the bonded spore. |
+| `relation` | String | Type of the relation. |
+| `id` | String? | Opaque alias, handled like the spore's `id`. |
+| `reason` | String? | Why the bond exists. |
+| `with` | Object? | Parameters defined by the bonded spore's convention. Opaque to the protocol. |
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `uri` | String | Yes | CMN URI of the bonded spore (e.g., `cmn://{domain}/{hash}`) |
-| `relation` | String | Yes | Relationship type (see predefined types below) |
-| `id` | String | No | Optional opaque alias for this bond. See `id` handling in §2.2.1. |
-| `reason` | String | No | Why this bond exists and what role it plays in this spore |
-| `with` | Object | No | Bond-specific parameters defined by the bonded spore's convention |
+**Predefined relations:**
 
-**Predefined relation types:**
+- **`spawned_from`** — the spore this one was derived from. Written by publishing tools, not by hand.
+- **`absorbed_from`** — a spore whose ideas or material were taken in. A record of the past, not a dependency.
+- **`depends_on`** — a spore this one needs.
+- **`follows`** — a convention this spore conforms to.
+- **`extends`** — the parent of a convention (see [05-strain](./05-strain.md)).
 
-- **`spawned_from`** — Source this spore was cloned/derived from. The URI includes the hash of the version spawned from. Injected automatically by release tooling from `.cmn/` spawn state; authoring `spawned_from` directly in `spore.core.json` is forbidden by the schema.
-- **`absorbed_from`** — Source that was merged into this spore. Unlike `spawned_from`, represents a one-time merge. A spore can have multiple `absorbed_from` bonds, and `absorbed_from` may be authored directly in `spore.core.json`.
-- **`depends_on`** — Runtime, build, or protocol dependency required by this spore.
-- **`follows`** — Convention or standard that this spore adheres to (e.g., data format conventions, API guidelines).
-- **`extends`** — Direct parent convention or family relationship declared by this spore. Used for explicit, non-transitive hierarchy between strain definitions. See [05-strain](./05-strain.md).
+Any other string is allowed, for example to link an excerpt to the full work, an episode to its series, or variants for different platforms. Namespaced names such as `example.com/excerpt_of` avoid collisions.
 
-> **Note**: Custom relation types are allowed (the `relation` field accepts any string). The predefined types above provide semantic meaning for tooling. For custom values, namespaced names are recommended to avoid collisions (e.g., `example.com/deploys_to`).
+Bonds are part of `core`. A host cannot remove or change them: a freely replicable excerpt keeps its bond to the full work wherever it is copied.
 
-**The `reason` field:**
+**Traversal:** a query over the bond graph follows edges outbound (from the declaring spore) or inbound (toward it). The result is a set of directed edges `{from, relation, to, depth}`. A relation filter applies to the edges followed, not to the spores reached. The hash in a bond's URI identifies the target, whichever host the URI names.
 
-The optional `reason` field explains why this bond exists from the bonding spore's perspective. It is most useful for:
-- **`depends_on`** — what role the dependency plays (e.g., "Provides cryptographic signing")
-- **`follows`** — which parts of the convention are implemented (e.g., "Implements payment protocol with Cashu support")
-- **`extends`** — the direct parent relationship (e.g., "Extends strain-payment-method")
-- **`absorbed_from`** — what was merged (e.g., "Merged authentication module")
+### 2.5 Replicated Bonds
 
-**Note:** `spawned_from` typically does NOT need `reason` because the `mutations` field already documents what was modified in this spawn.
-
-Visitors can read the `reason` field to understand the purpose and context of each bond without needing to fetch the bonded spore's metadata.
-
-**The `with` field:**
-
-The optional `with` field carries bond-specific parameters whose schema is defined by the bonded spore's convention. It allows a spore to declare details about how it uses the bonded spore:
-
-```json
-{
-  "relation": "follows",
-  "uri": "cmn://cmn.dev/b3.xxx",
-  "id": "strain-payment-method-evm",
-  "reason": "Accepts EVM payments",
-  "with": {
-    "chains": [8453, 42161],
-    "tokens": ["native", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"]
-  }
-}
-```
-
-The `with` value is an opaque object to the CMN protocol — its structure is defined entirely by the bonded spore. For example, `strain-payment-method-evm` defines that `with` may contain `chains` and `tokens`; `strain-payment-method-cashu` defines that `with` may contain `mints`.
-
-### 2.5 Dependency Model
-
-**Taste gate:** All operations that place code into a visitor's working directory — spawning, growing, absorbing, and bonding — require the target spore to have been tasted. See [04-taste](04-taste.md) for verdict definitions, processing rules, and the taste capsule format.
-
-**Replicate convention:** When releasing a spore, publishers SHOULD replicate all bonds that point to other domains (see [§6.1 Replicate](#6-1-replicate-same-hash)). A replicate hosts the same spore (identical hash, identical `core` and `core_signature`) under the publisher's own domain, re-signed with the publisher's capsule key. The bond URI then points to the publisher's replicate:
-
-```json
-{
-  "bonds": [
-    {
-      "relation": "depends_on",
-      "uri": "cmn://mydomain.com/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-      "reason": "Parsing library"
-    },
-    {
-      "relation": "depends_on",
-      "uri": "cmn://mydomain.com/b3.8cQnH4xPmZ2vLkJdRt7wNbA9sF3eYgU1hK6pXq5",
-      "reason": "Agent-first-data naming conventions"
-    }
-  ]
-}
-```
-
-The hash is identical to the original — `core.domain` still identifies the original author. Visitors can reach all bonded spores from a single domain, and verify authorship via `core_signature` against the original domain's key. This ensures:
-
-- Visitors only need to reach the publisher's domain for all bonds
-- The publisher's spores remain functional if upstream domains go offline
-- Authorship is preserved in `core.domain` — replicates cannot alter it
-
-**Working directory (`.cmn/`):** A visitor's spawned project uses a `.cmn/` directory for CMN operational data. This directory is project-local, gitignored, and fully regenerable from `spore.core.json`:
-
-```
-my-project/
-├── src/
-├── spore.core.json
-└── .cmn/                       ← gitignored, regenerable
-    ├── bonds/                  ← bonded spores (from bond)
-    │   ├── bonds.json          ← index of all bonds
-    │   └── {id-or-hash}/       ← id when present, hash otherwise
-    │       ├── spore.json      ← spore manifest
-    │       └── content/
-    └── absorb/                 ← absorb staging (temporary)
-        ├── ABSORB.md
-        └── {hash}/
-            └── content/
-```
-
-The **bond** operation reads `spore.core.json` bonds and fetches tasted-safe bonded spores to `.cmn/bonds/`. It excludes `spawned_from` (handled by `grow`) and `absorbed_from` (historical — the merge is already done). Each bond is stored under an implementation-defined local-safe name derived from `id` when present; if absent, unsafe, or colliding, implementations fall back to the hash. A `bonds.json` index maps dir names to hashes, URIs, relations, and names for quick lookup by build systems and tools.
+A bond's URI may name any host of the target. Publishers MAY replicate the spores they bond to (if those are `replicable`) and point the bonds to their own domain, so that visitors depend on one host only. The author stays recorded in the replicated `core`.
 
 ## 3. Schema Validation
 
-### 3.1 Schema URL
-
-| Type | Schema URL |
-| :--- | :--- |
-| Spore | `https://cmn.dev/schemas/v1/spore.json` |
-
-### 3.2 Embedded Schemas
-
-Validators SHOULD embed schemas for offline validation. No network fetch should be required.
+Validators MUST embed the schemas ([01-substrate §6.2](./01-substrate.md#62-version-determination)). The schema files are self-contained: none refers to another.
 
 ## 4. Signing and Hashing
 
 ### 4.1 Two-Layer Signature
 
-The spore uses a **two-layer signature** scheme:
-
 ```
-┌─────────────────────────────────────────────────────┐
-│ capsule                                             │
-│  ┌───────────────────────────────────────────────┐  │
-│  │ core (immutable)                              │  │
-│  │  name, domain, key, synopsis, intent,         │  │
-│  │  mutations, size_bytes, license, bonds, tree, │  │
-│  │  updated_at_epoch_ms, id?, version?           │  │
-│  └───────────────────────────────────────────────┘  │
-│  core_signature ← signs core                        │
-│  uri ← contains hash (computed from code+core+sig) │
-│  dist (mutable by replicators)                      │
-└─────────────────────────────────────────────────────┘
-capsule_signature ← signs entire capsule
+┌──────────────────────────────────────────────────────┐
+│ capsule                                              │
+│  ┌────────────────────────────────────────────────┐  │
+│  │ core                                           │  │
+│  │   cmn, name, domain, key, synopsis, bonds, ... │  │
+│  │   size_bytes, tree.hash  ← fix the content     │  │
+│  └────────────────────────────────────────────────┘  │
+│  core_signature      ← author signs core             │
+│  uri                 ← hash of core + core_signature │
+│  access, replicable, dist   ← terms of this host     │
+└──────────────────────────────────────────────────────┘
+capsule_signature     ← host signs capsule
 ```
 
 ### 4.2 Core Signature
 
-The `capsule.core_signature` signs the immutable metadata:
+The author signs `core` in JCS form. The signature covers `tree.hash` and `size_bytes`, so nobody can attach different content to an author's core.
 
-1. Serialize `core` using JCS (RFC 8785)
-2. Sign with domain's Ed25519 private key → `ed25519.<base58>`
+### 4.3 URI Hash
 
-**Purpose:**
-- Protects immutable metadata (name, synopsis, license, etc.)
-- Can be verified independently without dist information
-- Replicators cannot change core without breaking this signature
-
-### 4.3 URI Hash Calculation
-
-The hash in `capsule.uri` is calculated from **tree hash** (Merkle Tree) + **core** + **core_signature**:
-
-1. Compute tree hash (see §4.6)
-2. Construct hash input: `{"tree_hash": "<tree_hash>", "core": <core>, "core_signature": "<signature>"}`
-3. Serialize hash input using JCS
-4. Hash with BLAKE3 → `b3.<base58>`
-5. Construct URI: `cmn://{domain}/b3.<base58>`
-
-**Key Properties:**
-- `capsule.dist` does **NOT** participate in the hash (replicators can change distribution URLs)
-- `capsule_signature` does **NOT** participate in the hash (can be re-signed by replicators)
-- Changing `core` metadata changes the hash
-- Code hash is based on Merkle Tree
+`BLAKE3(JCS({"core": ..., "core_signature": ...}))`, as for every capsule ([01-substrate §2.2](./01-substrate.md#22-uniform-uri-hash)). It can be checked without the content. Hosting fields and `capsule_signature` are not part of it.
 
 ### 4.4 Capsule Signature
 
-The `capsule_signature` signs the entire capsule object (including `uri`, `core`, `core_signature`, `dist`):
+The host signs the whole `capsule` in JCS form, including `uri` and the hosting fields. For a replicate, the host is not the author.
 
-1. Serialize `capsule` using JCS
-2. Sign with domain's (or replicate host's) Ed25519 private key → `ed25519.<base58>`
+### 4.5 Canonical JSON
 
-**Purpose:**
-- Validates the complete capsule including dist and uri
-- Ensures dist information is authorized
-- When a replicate host changes dist, they re-sign with their key (but cannot change core)
+See [01-substrate §1.3](./01-substrate.md#13-value-formats).
 
-### 4.5 Canonical JSON (JCS)
+### 4.6 Tree Hash
 
-All signatures and hashes use JCS (see [01-substrate §1.3](./01-substrate.md#1-3-value-formats)).
+`tree_blake3_nfc` is a Merkle tree over directories. A file's hash is the plain BLAKE3 hash of its bytes, so it equals the output of `b3sum`, can be computed while streaming, supports verified streaming of parts, and identifies identical files across spores and versions.
 
-### 4.6 Tree Hash (Merkle Tree)
+#### 4.6.1 What Is Hashed
 
-The tree hash uses a **Git-like Merkle Tree** approach for content-addressing.
+- **Every** file that is delivered is hashed. There are no exclusion rules: ignore files such as `.gitignore` are ordinary content. Choosing which local files to publish happens before hashing and is the publishing tool's concern.
+- Only regular files and directories exist in a tree. Publishers and consumers MUST reject symbolic links, hard links, devices, sockets, and other special files.
+- Directories that contain no file, directly or below, are not part of the tree. They are left out before hashing, whether or not the delivery contains them. The tree of a spore without files is the empty tree.
+- A file is **executable** or not. Consumers MUST take this from the delivery (the entry's mode in an archive or tree listing), not from the local filesystem after writing, because not every filesystem can store it. In an archive entry, a file is executable if any execute bit is set in its mode.
 
-#### 4.6.1 Hashing Configuration
+The content MUST contain `spore.core.json` at its root ([§7](#7-sporecorejson)). The signed `core` is authoritative if the two disagree.
 
-The `capsule.core.tree` field controls the tree hash algorithm and which files are included:
+#### 4.6.2 Construction
 
-**`algorithm` (String):**
-- Declares the tree hash algorithm used (e.g., `blob_tree_blake3_nfc`)
-- Components: `blob_tree` (object format) + `blake3` (hash function) + `nfc` (Unicode normalization)
-- Visitors that do not recognize the algorithm MUST reject the content because they cannot verify the content hash
-- Registered algorithm names are listed in [07-algorithm-registry](./07-algorithm-registry.md)
+**File:** `hash = BLAKE3(<file bytes>)`
 
-**`exclude_names` (Name List):**
-- Exact basename match list for directory/file names to skip
-- No implicit exclusions — all exclusions must be explicit in this list
+**Directory:** `hash = BLAKE3("tree " <length> NUL <entries>)`
 
-**`follow_rules` (Engine List):**
-- List of standard ignore file formats to honor (e.g., `".gitignore"`)
-- Each item is resolved at the hashing root (for example, `<root>/.gitignore`)
-- Existing files are parsed with gitignore-compatible semantics
-- Missing files are ignored (no error)
-- Files matching these rules are skipped during hashing
+| Part | Encoding |
+| :--- | :--- |
+| `"tree "` | ASCII, with the trailing space |
+| `<length>` | Byte length of `<entries>`, ASCII decimal, no leading zeros |
+| `NUL` | One zero byte |
+| `<entries>` | The entries of the directory, concatenated |
 
-#### 4.6.2 Merkle Tree Construction (Git-compatible)
+**Entry:** `<mode> SP <name> NUL <hash>`
 
-CMN uses **Git-like Merkle Tree** format with two differences:
-1. **BLAKE3** (32 bytes) instead of SHA-1 (20 bytes)
-2. **NFC normalization** for filenames (cross-platform consistency)
+| Part | Encoding |
+| :--- | :--- |
+| `<mode>` | ASCII: `100644` file, `100755` executable file, `40000` directory |
+| `SP` | One space |
+| `<name>` | The name in NFC, UTF-8 |
+| `NUL` | One zero byte |
+| `<hash>` | The 32 hash bytes, not their Base58 form |
 
-**Blobs (Files):**
+Entries are sorted by the bytes of `<name>`, compared as unsigned integers. The mode keeps a file and a directory distinct even though file hashes have no prefix.
 
-Concatenate header and file content, then BLAKE3 hash the result:
+The root directory's hash, written as `b3.{base58}`, is `core.tree.hash`. `core.size_bytes` is the sum of the byte lengths of all files.
 
-```
-blob <content_length>\0<file_content>
-```
+#### 4.6.3 Names
 
-Example: A file containing `hello` (5 bytes) → `blob 5\0hello` → BLAKE3 → 32-byte hash.
+Unicode operations use **Unicode 18.0**. Implementations MUST reject, with the given error, a tree in which:
 
-**Trees (Directories):**
+| Error | Condition |
+| :--- | :--- |
+| `filename_invalid` | A name is empty, `.` or `..`, is not valid UTF-8, or contains `/`, `\`, or NUL. |
+| `filename_unassigned` | A name contains a code point that is unassigned or for private use in Unicode 18.0. Later versions may give it a normalization or case mapping, so its hash would depend on the implementation. |
+| `filename_nfc_conflict` | Two names in one directory have the same NFC form. |
+| `filename_portable_conflict` | Two names in one directory have the same portable key. |
 
-Build sorted entries, prepend header, then BLAKE3 hash:
-
-```
-tree <entries_length>\0<entry_1><entry_2>...
-```
-
-Each entry:
-```
-<mode> <name>\0<32-byte-binary-hash>
-```
-
-Processing rules:
-- Traverse recursively from the selected root directory.
-- Include regular files and directories.
-- Skip symlinks and special files (device/socket/FIFO). Implementations SHOULD reject symlinks with a clear error at release time rather than silently skipping them.
-- Normalize each filename segment to NFC before tree entry encoding.
-- If two sibling entries normalize to the same NFC name, hashing MUST fail (`filename_nfc_conflict`).
-- Before hashing or materializing a directory, validate all immediate sibling path components with CMN's portable filename rule (§4.6.3). If two siblings have the same portable filename key, verification/materialization MUST fail (`filename_portable_conflict`).
-- File-vs-directory conflicts are included: `foo` and `FOO/bar` conflict at the same parent because the parent has sibling components `foo` and `FOO`.
-- Sort sibling entries by normalized-name UTF-8 byte order (ascending, locale-independent).
-
-**Entry Format:**
-- Git format: `<mode> <name>\0<32-byte-binary-hash>`
-- Mode values:
-  - `100644`: Regular file
-  - `100755`: Executable file
-  - `40000`: Directory
-- Archive distributors MUST preserve executable file mode (`100755`) in archive metadata, and archive consumers on Unix-like platforms MUST restore it on disk. On non-Unix platforms without executable bit semantics, regular files use `100644`.
-- Hash is **binary** (32 bytes for BLAKE3)
-
-#### 4.6.3 Unicode NFC Normalization and Portable Filename Validation
-
-> **See also:** §4.6.4 below for a complete step-by-step worked example.
-
-
-
-To prevent hash mismatches between operating systems (macOS NFD vs. Linux NFC):
-
-- **Rule**: All filenames MUST be converted to Unicode Normalization Form C (NFC) before hashing
-- **Example**: `á.txt` (combining character) → `á.txt` (precomposed character)
-
-To prevent content that is valid on Git/Linux from collapsing on common macOS/Windows filesystem configurations, CMN also defines a deterministic portable sibling-collision rule. This is a CMN portability rule, not an exact emulator for APFS, HFS+, NTFS, Git `core.ignoreCase`, or locale-specific casing.
-
-For each path component `name` in a directory:
+The portable key catches names that exist side by side on Linux and collapse into one on common macOS and Windows filesystems:
 
 ```
-portable_filename_key(name) = NFD(full Unicode case fold(NFD(name)))
+portable_key(name) = NFD(full_case_fold(NFD(name)))
 ```
 
-Processing requirements:
-
-- Implementations MUST compute this key for every immediate sibling path component after applying `exclude_names` and `follow_rules`.
-- If two siblings in the same parent directory have the same key, verification/materialization MUST fail with `filename_portable_conflict`.
-- The check applies to all component kinds, including file-vs-directory conflicts such as `foo` and `FOO/bar`.
-- This rule uses canonical normalization plus full Unicode case folding. It MUST NOT use compatibility case folding such as `NFKC_Casefold`; compatibility glyphs such as fullwidth `Ａ` vs. `A`, or `①` vs. `1`, are not rejected by this rule alone.
+It uses canonical normalization and full case folding, not compatibility folding: `Ａ` (fullwidth) and `A` do not conflict. A file and a directory can conflict (`foo` and `FOO/bar`).
 
 #### 4.6.4 Worked Example
 
-A directory with two files:
-
 ```
-my-project/
-├── README.md    (13 bytes: "Hello, CMN!\n")
+my-spore/
+├── README.md     "hello\n"         (6 bytes)
 └── src/
-    └── main.rs  (14 bytes: "fn main() {}\n")
+    └── main.rs   "fn main() {}\n"  (13 bytes)
 ```
 
-**Step 1 — Hash blobs (files):**
-
-Each file is prefixed with `blob <length>\0`:
-
 ```
-README.md:
-  Input bytes: "blob 13\0Hello, CMN!\n"   (5 + 2 + 1 + 13 = 21 bytes)
-  BLAKE3 → readme_hash (32 bytes binary)
+readme = BLAKE3("hello\n")
+main   = BLAKE3("fn main() {}\n")
 
-src/main.rs:
-  Input bytes: "blob 14\0fn main() {}\n"  (5 + 2 + 1 + 14 = 22 bytes)
-  BLAKE3 → main_hash (32 bytes binary)
+src_entries = "100644 main.rs\0" + main
+src         = BLAKE3("tree 47\0" + src_entries)
+
+root_entries = "100644 README.md\0" + readme
+             + "40000 src\0" + src
+root         = BLAKE3("tree 91\0" + root_entries)
 ```
 
-**Step 2 — Build the `src/` tree:**
+`root` is `b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q` and `size_bytes` is `19`.
 
-One entry for `main.rs`, sorted alphabetically (only one entry here):
+## 5. Content Delivery
 
-```
-Entry: "100644 main.rs\0" + main_hash (32 bytes binary)
-```
+A spore's content is the same tree whichever way it is delivered.
 
-Concatenate all entries to get `src_entries`. Prepend header:
+### 5.1 Archive
 
-```
-Input bytes: "tree <len(src_entries)>\0" + src_entries
-BLAKE3 → src_tree_hash (32 bytes binary)
-```
+One compressed file with all the content. It suits small and medium directories.
 
-**Step 3 — Build the root tree:**
+- `format` in the endpoint selects the decoder; clients MUST NOT guess it from the URL. The registered format is `tar+zstd`.
+- Entry paths are relative, separated by `/`, and follow §4.6.3.
+- Archives MUST record the executable bit in the entry mode. Other metadata has no meaning.
 
-Two entries sorted alphabetically: `README.md` (file), `src` (directory):
+### 5.2 Tree
 
-```
-Entry 1: "100644 README.md\0" + readme_hash (32 bytes binary)
-Entry 2: "40000 src\0" + src_tree_hash (32 bytes binary)
-```
+A listing of the files, and each file separately. It suits large files and content that is read in part.
 
-Concatenate entries to get `root_entries`. Prepend header:
-
-```
-Input bytes: "tree <len(root_entries)>\0" + root_entries
-BLAKE3 → root_hash (32 bytes binary)
-```
-
-**Step 4 — Format root hash:**
-
-Convert `root_hash` to base58 → `b3.<~44 base58 chars>`
-
-This root hash is the **tree_hash** used in §4.3 (URI hash calculation).
-
-**Key details:**
-- File mode `100644` for regular files, `100755` for executables, `40000` for directories
-- Hash bytes are **binary** (32 bytes), not hex — same as Git's tree entry format
-- Filenames are NFC-normalized before sorting (§4.6.3)
-- Portable sibling filename conflicts are rejected before accepting content (§4.6.3)
-- The `tree.exclude_names` and `tree.follow_rules` filters are applied before hashing — excluded files never appear in the tree
-
-#### 4.6.5 Binary Format Reference
-
-This section provides the definitive byte-level encoding for cross-implementation compatibility.
-
-**Blob (file):**
-
-| Offset | Content | Encoding |
-| :--- | :--- | :--- |
-| 0 | `blob ` | ASCII (5 bytes including trailing space 0x20) |
-| 5 | `<length>` | ASCII decimal, no leading zeros (except `0` for empty files) |
-| 5+len(length) | `\0` | NUL byte (0x00) |
-| 5+len(length)+1 | `<content>` | Raw file bytes |
-
-`hash = BLAKE3(entire blob from offset 0)`
-
-**Tree entry:**
-
-| Offset | Content | Encoding |
-| :--- | :--- | :--- |
-| 0 | `<mode>` | ASCII: `100644` (regular), `100755` (executable), `40000` (directory) |
-| len(mode) | ` ` | Space (0x20) |
-| len(mode)+1 | `<name>` | NFC-normalized filename, UTF-8 bytes |
-| len(mode)+1+len(name) | `\0` | NUL byte (0x00) |
-| len(mode)+1+len(name)+1 | `<hash>` | Raw binary BLAKE3 hash (32 bytes, NOT hex/base58) |
-
-**Tree (directory):**
-
-| Offset | Content | Encoding |
-| :--- | :--- | :--- |
-| 0 | `tree ` | ASCII (5 bytes including trailing space 0x20) |
-| 5 | `<entries_length>` | ASCII decimal byte count of concatenated entries |
-| 5+len(entries_length) | `\0` | NUL byte (0x00) |
-| 5+len(entries_length)+1 | `<entries>` | Concatenated tree entries, sorted by NFC-name UTF-8 byte order (ascending) |
-
-`hash = BLAKE3(entire tree from offset 0)`
-
-**Root hash output:** Base58-encode the 32-byte root tree hash using the Bitcoin Base58 alphabet with leading zero bytes encoded as leading `1` characters → `b3.<base58>`. For a 32-byte BLAKE3 digest the payload is 43 or 44 Base58 characters, except degenerate all-zero style test vectors can be shorter only if the decoded byte length remains exactly 32.
-
-**Implementor notes:**
-- On non-Unix platforms without executable bit semantics, all regular files use mode `100644`
-- `<decimal-ascii-length>` uses no leading zeros, except the value `0` itself for an empty blob or tree
-- Entry sort order is locale-independent: compare NFC-normalized name bytes as unsigned integers
-
-## 5. Content Verification
-
-### 5.1 Integrity (MUST)
-
-After obtaining spore content through **any** distribution channel (archive, git, IPFS, or any other `dist` source), the client **MUST** compute the Merkle Tree hash (§4.6) and verify it matches the hash in the spore URI. Content with mismatched hashes **MUST** be rejected.
-
-### 5.2 Review (SHOULD)
-
-Hash verification only proves "content has not been tampered with" — it does not prove "content is safe." Clients **SHOULD** review spore content before use. The [taste](./04-taste.md) system provides a framework for recording and sharing review results.
-
-### 5.3 Key Trust Verification
-
-Spores with `capsule.core.key` support offline signature verification. The embedded key allows clients to verify `core_signature` locally, then establish trust in the key through the tiered model described in [08-security §2](./08-security.md#2-key-trust-model).
-
-For replicates (where `core.domain` differs from the URI domain), `core.key` is the original author's key — `core_signature` verifies against it. The `capsule_signature` still verifies against the hosting domain's key from `cmn.json`.
-
-## 6. Replicating and Spawning
-
-### 6.1 Replicate (Same Hash)
-
-A **replicate** hosts the same spore with different `dist` URLs:
+**Listing** (`url`, schema [`tree.json`](../../schemas/v1/tree.json)):
 
 ```json
 {
-  "$schema": "https://cmn.dev/schemas/v1/spore.json",
-  "capsule": {
-    "uri": "cmn://replicate.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-    "core": {
-      "name": "CMN Protocol Specification",
-      "domain": "cmn.dev"
-    },
-    "core_signature": "ed25519.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa23yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-    "dist": [
-      { "type": "archive" }
-    ]
-  },
-  "capsule_signature": "ed25519...."
+  "$schema": "https://cmn.dev/schemas/v1/tree.json",
+  "cmn": "v1/tree",
+  "algorithm": "tree_blake3_nfc",
+  "hash": "b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
+  "size_bytes": 48211934,
+  "files": [
+    {"path": "ep01.mp4", "mode": "100644", "size_bytes": 48211702, "hash": "b3.YYDy9FNpwKp3BZwuE1QE5wamqyCNAZ8GEWwJJhVAB96"},
+    {"path": "spore.core.json", "mode": "100644", "size_bytes": 232, "hash": "b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL"}
+  ]
 }
 ```
 
-**Verification:**
-1. If `core.key` is present, verify `core_signature` against `core.key` locally; otherwise fetch `cmn.dev` public key from `cmn.json`
-2. Establish key trust via domain confirmation or Synapse witness (see [08-security §2](./08-security.md#2-key-trust-model))
-3. URI hash matches (`b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2`)
-4. `domain ≠ URI domain` → This is a replicate hosted by `replicate.dev`
-5. `capsule_signature` verifies against `replicate.dev` public key
+- `files` contains every file, sorted by the UTF-8 bytes of `path`. Paths are in NFC.
+- The listing is not signed. A client MUST rebuild the root hash from `files` (§4.6.2) and compare it, and the sum of the sizes, with `core.tree.hash` and `core.size_bytes`. Only then are the hashes in it trustworthy.
 
-### 6.2 Spawn (Different Hash)
+**Files** (`blob_url`): each file by the hash of its bytes. A client that has verified the listing can fetch only the files it needs, check each one by itself, and skip files it already has from any other spore. A host stores a file that is unchanged between versions once.
 
-A **spawn** creates a new spore derived from an existing one (new domain, modified metadata):
+**Files by path** (`path_url`, optional): each file at a URL that keeps the relative paths, for content whose files refer to each other, such as a web page or an HLS playlist.
 
-```json
-{
-  "$schema": "https://cmn.dev/schemas/v1/spore.json",
-  "capsule": {
-    "uri": "cmn://fork.dev/b3.8cQnH4xPmZ2vLkJdRt7wNbA9sF3eYgU1hK6pXq5",
-    "core": {
-      "name": "CMN Spec Spawn",
-      "domain": "fork.dev",
-      "bonds": [
-        {
-          "relation": "spawned_from",
-          "uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-        }
-      ]
-    },
-    "core_signature": "ed25519....",
-    "dist": [...]
-  },
-  "capsule_signature": "ed25519...."
-}
-```
+Hosts SHOULD support `Range` requests for files.
 
-**Properties:**
-- Different hash (because core metadata changed)
-- New domain and signatures
-- Bonds to the original spore
+### 5.3 Choosing What Belongs Together
+
+Files with the same access terms belong in one spore, even if small text and large media are mixed: with `tree` delivery nobody has to download what they do not need. Content with different terms, or that is reused on its own, belongs in separate spores connected by bonds.
+
+## 6. Content Verification
+
+### 6.1 Integrity (MUST)
+
+A client that obtains the whole content MUST check, before making it available as verified:
+
+1. the tree hash computed from the delivered entries equals `core.tree.hash`, with nothing filtered out;
+2. the sum of the file sizes equals `core.size_bytes`. There is no value that disables this check.
+
+A client that obtains single files MUST check the listing (§5.2) and each file's hash and size.
+
+Content MUST be checked before it is written to its destination, or written to a temporary place and moved after the check.
+
+### 6.2 Review
+
+Verification shows that the content is what the author signed. It does not show that the content is good or safe. See [04-taste](./04-taste.md).
+
+### 6.3 Replicates and Spawns
+
+| | Replicate | Spawn |
+| :--- | :--- | :--- |
+| `core` | The original author's | New |
+| Hash | Same | Different |
+| `core.domain` | The original author | The new author |
+| `core_signature` | The original author's | The new author's |
+| `capsule` and its signature | The replicating host's | The new author's |
+| Link to the original | Same hash | `spawned_from` bond |
 
 ## 7. spore.core.json
 
-Each spore source directory includes a `spore.core.json` file containing the author-maintained portion of `capsule.core` (§2.2). It does not contain `dist`, signatures, `size_bytes`, or `updated_at_epoch_ms` — those are computed and added during release. Publishing implementations also populate `key` during release if absent from the draft.
+Each spore directory contains `spore.core.json`, the part of the description that its author maintains. It is published with the content.
 
-**Schema:** `https://cmn.dev/schemas/v1/spore-core.json` (hostname non-authoritative — see [01-substrate §6](./01-substrate.md#6-protocol-versioning))
-
-### 7.1 Field Reference
-
-**Required fields:**
-
-| Field | Type | Description |
-| :--- | :--- | :--- |
-| `name` | String | Human-readable display name. |
-| `domain` | String | Publisher domain (e.g., `cmn.dev`). |
-| `synopsis` | String | One-line summary — a visitor reads this alone and understands what the spore does. |
-| `intent` | Array | Multi-paragraph description of this spore's functionality and purpose — what it does, how it works, why it exists. Each array item is a paragraph. Permanent — not cleared on release. Required for `release`. |
-| `license` | String | SPDX License Identifier. |
-| `tree` | Object | Tree hash configuration. Required for deterministic content hashing. |
-
-**Optional fields:**
-
-| Field | Type | Description |
-| :--- | :--- | :--- |
-| `id` | String | Opaque publisher-defined identifier (e.g., `cmn-spec`). Useful for mycelium deduplication and tooling. |
-| `version` | String | Human-readable version (e.g., `1.0.0`). Informational only; visitors address by hash. |
-| `key` | String | Author public key (`ed25519.<base58>`). Optional in `spore.core.json` drafts — if omitted, the publishing implementation MUST populate it from the current signing domain identity during release. If present, it MUST match that domain identity. |
-| `mutations` | Array? | What changed relative to the `spawned_from` parent — describes the mutations applied to derive this spore from its ancestor. |
-| `bonds` | Array? | List of `{uri, relation, id?, reason?, with?}` objects (see §2.4). Authoring `spawned_from` directly in `spore.core.json` is forbidden by the schema (it is injected during release); `absorbed_from`, `depends_on`, `follows`, `extends`, and custom relations are permitted. |
-
-**`tree` sub-fields:**
-
-| Field | Type | Description |
-| :--- | :--- | :--- |
-| `algorithm` | String | Tree hash algorithm (e.g., `blob_tree_blake3_nfc`). |
-| `exclude_names` | Array? | Directories or files to skip during hashing (e.g., `[".git", ".cmn"]`). |
-| `follow_rules` | Array? | Standard ignore file formats to honor (e.g., `[".gitignore"]`). |
-
-### 7.2 Complete Example
+**Schema:** [`spore-core.json`](../../schemas/v1/spore-core.json)
 
 ```json
 {
   "$schema": "https://cmn.dev/schemas/v1/spore-core.json",
-  "id": "cmn-spec",
-  "version": "1.2.0",
-  "name": "CMN Protocol Specification",
+  "cmn": "v1/spore-core",
+  "id": "field-notes-01",
+  "name": "Field Notes, Episode 1",
   "domain": "cmn.dev",
-  "synopsis": "Code Mycelial Network - A sovereign-first protocol for code distribution",
-  "intent": ["add intent and changes array fields to spore core"],
-  "license": "CC0-1.0",
-  "mutations": [
-    "§2.2 Core Fields: intent type String → Array",
-    "§2.2 Core Fields: add mutations field (Array)",
-    "§1, §4.1, §6 example JSON updated"
-  ],
-  "bonds": [
-    {
-      "relation": "absorbed_from",
-      "uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-      "reason": "Merged core specification and schemas from upstream cmn-spec"
-    }
-  ],
+  "synopsis": "Recording mushrooms after rain",
+  "license": "CC-BY-4.0",
+  "bonds": [],
   "tree": {
-    "algorithm": "blob_tree_blake3_nfc",
-    "exclude_names": [".git", ".cmn"],
-    "follow_rules": [".gitignore"]
+    "entry": "ep01.mp4",
+    "media_type": "video/mp4"
   }
 }
 ```
 
-### 7.3 Lifecycle
+`$schema`, `cmn`, `name`, and `synopsis` are required. The other fields are those of §2.2, with these differences:
 
-```
-spore.core.json (local draft, committed to git)
-     │
-     │  publish-preparation step  ← create or update metadata
-     │
-     ▼
-release implementation
-     │
-     ├── Read spore.core.json
-     ├── Compute Merkle Tree root hash and size_bytes (§4.6)
-     ├── Sign core → core_signature
-     ├── Compute URI hash (§4.3)
-     ├── Add dist endpoints
-     ├── Sign capsule → capsule_signature
-     │
-     ▼
-spore.json (signed, published, immutable)
-```
+| Field | In the draft | On publishing |
+| :--- | :--- | :--- |
+| `cmn` | `v1/spore-core` | `v1/spore` |
+| `domain` | Optional | Filled from the publishing domain. MUST match it if present. |
+| `key` | Optional | Filled from the publishing domain. MUST match it if present. |
+| `size_bytes`, `updated_at_epoch_ms`, `tree.hash` | Not allowed | Computed |
+| `tree.algorithm` | Optional | Filled with the current algorithm |
+| `bonds` with `spawned_from` | Not allowed | Added by the publishing tool |
 
-The `spore.core.json` file is the only file a developer edits directly. A release implementation reads it, populates `key` if absent, computes `size_bytes` and `updated_at_epoch_ms`, adds `dist`, signatures, and URI, and produces the final `spore.json`.
+Publishing selects the files, computes the tree hash and size, completes and signs `core`, computes the URI, adds the hosting fields, and signs the capsule. The published `spore.json` is not written back into the directory.

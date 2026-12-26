@@ -1,68 +1,60 @@
 # 07. Algorithm Registry
 
-This chapter defines the canonical algorithm identifiers used across CMN.
+This chapter defines the algorithm identifiers used across CMN, and how they are introduced and withdrawn.
 
 ## 1. Purpose
 
-CMN uses text algorithm identifiers in hashes, signatures, keys, and tree configuration. A shared registry ensures:
-
-- deterministic verification across implementations
-- safe extensibility without field redesign
-- downgrade resistance when an implementation encounters unknown or deprecated algorithms
+Every hash, key, signature, content tree, and archive names its algorithm. The registry is the only place that says which names are accepted. Schemas check only the general form of the values, so that adding an algorithm does not change them.
 
 ## 2. Registry Entries
 
-### 2.1 Value Prefix Algorithms (`algorithm.value`)
+### 2.1 Value Prefixes (`{algorithm}.{base58}`)
 
-These identifiers appear as prefixes in values such as `b3.<base58>` and `ed25519.<base58>`.
-
-| Kind | Identifier | Meaning | Status | Deprecated after |
+| Kind | Identifier | Meaning | Payload | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| Hash | `b3` | BLAKE3 32-byte digest, Base58-encoded | Active | - |
-| Key | `ed25519` | Ed25519 public key, Base58-encoded. This is the v1 Ed25519 identifier. | Active | - |
-| Signature | `ed25519` | Ed25519 signature, Base58-encoded. This is the v1 Ed25519 identifier. | Active | - |
+| Hash | `b3` | BLAKE3 | 32 bytes | `active` |
+| Key | `ed25519` | Ed25519 public key | 32 bytes | `active` |
+| Signature | `ed25519` | Ed25519 signature | 64 bytes | `active` |
 
-## 2.2 Tree Algorithms (`capsule.core.tree.algorithm`)
+### 2.2 Tree Algorithms (`core.tree.algorithm`)
 
-| Identifier | Meaning | Status | Deprecated after |
-| :--- | :--- | :--- | :--- |
-| `blob_tree_blake3_nfc` | Git-like blob/tree construction + BLAKE3 hashing + NFC filename normalization, with CMN portable sibling-collision rejection | Active | - |
+| Identifier | Meaning | Status |
+| :--- | :--- | :--- |
+| `tree_blake3_nfc` | Merkle tree of directories, plain BLAKE3 file hashes, NFC names, portable name conflicts rejected ([03-spore §4.6](./03-spore.md#46-tree-hash)) | `active` |
 
-`blob_tree_blake3_nfc` encodes and sorts tree entry names using NFC-normalized UTF-8 bytes as defined in [03-spore §4.6](./03-spore.md#4-6-tree-hash-merkle-tree). Before content is accepted, implementations MUST also reject sibling path components that collide under CMN portable filename matching (`filename_portable_conflict`). This stricter validity rule does not change the hash bytes for valid trees.
+### 2.3 Archive Formats (`format` of an `archive` endpoint)
 
-## 3. Processing Rules
+| Identifier | Meaning | Status |
+| :--- | :--- | :--- |
+| `tar+zstd` | POSIX tar compressed with Zstandard ([RFC 8878](https://datatracker.ietf.org/doc/html/rfc8878)), without an external dictionary | `active` |
 
-Implementations MUST reject values with unknown `algorithm.value` prefixes when verification is required.
+An archive format does not affect any hash. A client that does not support a format tries the host's other endpoints.
 
-Implementations MUST reject values or content that declare an algorithm whose registry status is `deprecated` and the verification time is after `deprecated_after`.
+## 3. Statuses
 
-Implementations MUST fail content verification when `tree.algorithm` is unknown or deprecated after its `deprecated_after` time.
+| Status | New signatures and content | Verifying existing content |
+| :--- | :--- | :--- |
+| `active` | Allowed | Allowed |
+| `verify_only` | MUST NOT be produced | Allowed |
+| `compromised` | MUST NOT be produced | MUST be rejected |
 
-Implementations SHOULD return explicit machine-readable errors for unknown or deprecated algorithms (for example, `unsupported_algorithm` or `deprecated_algorithm`).
+- `verify_only` retires an algorithm in favor of a better one. Published content, its signatures, and the bonds that point to it stay valid.
+- `compromised` is only for an algorithm whose security has failed, so that its values prove nothing any more.
 
-These rules are downgrade protection: an attacker must not be able to move content from a stronger/current algorithm to an unknown, legacy, or deprecated one and have it accepted.
+Implementations MUST reject an identifier that is not in the registry (`unsupported_algorithm`) or is `compromised` (`compromised_algorithm`), and a payload of the wrong length. They MUST NOT skip the check that needs the algorithm. Publishing tools MUST produce only `active` algorithms.
 
 ## 4. Registry Evolution
 
-Adding a new optional algorithm identifier is non-breaking when existing identifiers remain supported.
+- A new identifier is added here as `active` before it is used. Consumers that do not know it reject the values that use it, so publishers SHOULD wait until implementations support it.
+- The meaning of a registered identifier never changes. A different construction gets a different identifier.
+- An identifier is one token of lowercase letters, digits, and (for tree algorithms and formats) `_`, `+`, `-`. A value prefix does not contain a dot.
 
-Removing support for an active identifier is a breaking change unless the identifier has first moved through the deprecation lifecycle below.
+### 4.1 Replacing an Algorithm
 
-New identifiers SHOULD be documented here before production use.
+1. The successor is registered as `active`.
+2. When implementations support it, the old algorithm becomes `verify_only`. Publishers use the successor for new content.
+3. Old content does not have to be signed again. If the old algorithm later fails, it becomes `compromised`.
 
-Future algorithm identifiers use a single token before the dot and SHOULD include a version or suite marker when that avoids ambiguity, for example `ed25519v2`, `mldsa44`, or `ed25519mldsa44`. Existing `ed25519` is retained as the v1 Ed25519 identifier to avoid re-signing already published content.
+### 4.2 Post-Quantum Signatures
 
-### 4.1 Algorithm Migration
-
-When new algorithms are added to the registry:
-
-1. New algorithm is added with status **active**.
-2. Old algorithm status changes to **deprecated** with a `deprecated_after` timestamp or protocol release identifier.
-3. Before `deprecated_after`, consumers MAY warn on use.
-4. After `deprecated_after`, consumers MUST reject content using the deprecated algorithm.
-
-### 4.2 Post-Quantum Migration Position
-
-CMN v1 keeps Ed25519 as the active signature algorithm. Ed25519 remains small, fast, widely implemented, and well understood. Post-quantum signature schemes are larger and still maturing operationally, and CMN signatures do not create a meaningful "store now, decrypt later" confidentiality risk.
-
-If ecosystem signals justify a migration, CMN can register a new algorithm identifier (for example ML-DSA or a hybrid Ed25519+ML-DSA suite) and use the lifecycle above. No protocol flag day is required.
+Ed25519 is the active signature algorithm. CMN signatures do not protect secrets, so there is nothing to record now and decrypt later. A post-quantum or hybrid scheme can be registered under a new identifier when there is a reason to, using the steps above.
