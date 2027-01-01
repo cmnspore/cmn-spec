@@ -212,7 +212,7 @@ A pin that exists but cannot be read MUST NOT be treated as a first contact.
 - **Public key**: `ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4`
 - **Signature**: `ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG`
 
-Base58 uses the alphabet `123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz` (no `0`, `O`, `I`, `l`). Leading zero bytes are encoded as leading `1` characters. Decoders MUST check the decoded length: 32 bytes for a `b3` hash, 32 bytes for an Ed25519 public key, 64 bytes for an Ed25519 signature. The accepted algorithms are those in the [algorithm registry](./07-algorithm-registry.md).
+Base58 uses the alphabet `123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz` (no `0`, `O`, `I`, `l`). Leading zero bytes are encoded as leading `1` characters. Decoders MUST check the decoded length defined by the [algorithm registry](./07-algorithm-registry.md) (for example, 32 bytes for a `b3` hash; 2592 bytes for an `mldsa87` public key and 4627 bytes for its signature; 32 and 64 bytes for `ed25519`). The accepted algorithms are those in the [algorithm registry](./07-algorithm-registry.md).
 
 This format is the same in URIs, JSON fields, filenames, and API paths.
 

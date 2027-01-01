@@ -13,8 +13,10 @@ Every hash, key, signature, content tree, and archive names its algorithm. The r
 | Kind | Identifier | Meaning | Payload | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | Hash | `b3` | BLAKE3 | 32 bytes | `active` |
-| Key | `ed25519` | Ed25519 public key | 32 bytes | `active` |
-| Signature | `ed25519` | Ed25519 signature | 64 bytes | `active` |
+| Key | `mldsa87` | ML-DSA-87 public key ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) | 2592 bytes | `active` |
+| Signature | `mldsa87` | ML-DSA-87 signature ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), empty context) | 4627 bytes | `active` |
+| Key | `ed25519` | Ed25519 public key | 32 bytes | `verify_only` |
+| Signature | `ed25519` | Ed25519 signature | 64 bytes | `verify_only` |
 
 ### 2.2 Tree Algorithms (`core.tree.algorithm`)
 
@@ -57,4 +59,4 @@ Implementations MUST reject an identifier that is not in the registry (`unsuppor
 
 ### 4.2 Post-Quantum Signatures
 
-Ed25519 is the active signature algorithm. CMN signatures do not protect secrets, so there is nothing to record now and decrypt later. A post-quantum or hybrid scheme can be registered under a new identifier when there is a reason to, using the steps above.
+`mldsa87` (NIST FIPS 204 ML-DSA-87, pure mode with an empty context string) is the active signature algorithm. `ed25519` is `verify_only`: existing content and key-rotation proofs signed with Ed25519 remain valid, while new signatures use `mldsa87`. A domain rotates from an `ed25519` key to an `mldsa87` key using the standard `history` rotation proof in `cmn.json`.

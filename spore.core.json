@@ -4,7 +4,7 @@
   "id": "cmn-spec",
   "domain": "cmn.dev",
   "name": "Content Mycelial Network Specification",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "synopsis": "Content Mycelial Network (CMN) specification: normative documents, JSON schemas, and conformance test vectors for sovereign content distribution",
   "intent": [
     "Provide the normative specification of the Content Mycelial Network protocol: domain identity, domain directories, content format and delivery, evaluations, conventions, addressing, algorithms, and the security model",
@@ -12,19 +12,7 @@
   ],
   "license": "CC0-1.0",
   "mutations": [
-    "Break compatibility with every earlier release: hashes, manifests, and cmn.json from before are not valid",
-    "Sign the content tree hash and exact size inside core, and compute the URI hash of every object from core and core_signature alone",
-    "Replace blob_tree_blake3_nfc with tree_blake3_nfc: plain BLAKE3 file hashes, no exclusion rules, empty directories left out, executable bit taken from the delivery, names limited to code points assigned in Unicode 18.0",
-    "Add tree delivery: a verifiable file listing, files by hash, and optional files by path; remove archive deltas",
-    "Require access and replicable in the spore capsule, make license, intent and mutations optional, and drop the open source mandate",
-    "Add the signed cmn field that states the type and generation of every core, and stop requiring a host in $schema",
-    "Reduce cmn.json to one signed core for one domain, open to unknown fields",
-    "Require effective_serial for retired keys, reject revoked keys whatever time the content declares, and define valid key histories",
-    "Make cmn.json the only authority for the current mycelium, make the id of a directory entry optional, and remove mycelium shards",
-    "Define effective verdicts per taster domain and content hash; move the gating of local operations to client policy",
-    "State that verification uses the received JSON, limit integers to 2^53 - 1, and reject duplicate keys",
-    "Allow only https URLs, and http for .onion and .i2p, in the HTTP transport",
-    "Replace algorithm deprecation with the verify_only and compromised statuses, and register archive formats",
-    "Regenerate all conformance vectors with real hashes and signatures from an independent generator"
+    "Register mldsa87 (NIST FIPS 204 ML-DSA-87, empty context) as the active signature algorithm and move ed25519 to verify_only",
+    "Update substrate encoding length rules and add mldsa87 conformance test vectors for algorithm registry and signatures"
   ]
 }
